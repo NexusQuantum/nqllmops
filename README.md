@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js + shadcn/ui Base Project
 
-## Getting Started
+Base project ini disiapkan untuk kebutuhan slicing UI dari Figma dengan fondasi yang fleksibel, scalable, dan mudah di-maintain.
 
-First, run the development server:
+## Stack
+
+- Next.js (App Router) + TypeScript
+- Tailwind CSS v4
+- shadcn/ui
+- class-variance-authority (CVA) untuk variant component
+
+## Jalankan Project
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Struktur Folder
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```txt
+src/
+  app/                    # Next.js App Router
+  components/ui/          # Shared shadcn UI primitives
+  lib/                    # Shared utilities
+  hooks/                  # Shared hooks
+  types/                  # Shared types
+  styles/                 # Design tokens
+  modules/
+    tasks/                # Feature module (1 folder per module)
+      components/         # 1 file per component
+      hooks/
+      lib/
+      data/
+      constants/
+      types.ts
+      index.ts            # Public exports
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Design System Foundation
 
-## Learn More
+- Token warna, typography, spacing, dan radius ada di `src/styles/design-tokens.css`
+- Integrasi token ke Tailwind/shadcn ada di `src/app/globals.css`
+- Pattern reusable component:
+  - `components/ui/button.tsx` (shadcn + CVA)
+  - `components/ui/typography.tsx` (typography variant)
+  - `components/ui/surface.tsx` (container/surface variant)
 
-To learn more about Next.js, take a look at the following resources:
+## Catatan
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Belum ada design final; ini hanya fondasi.
+- Saat file/screenshot Figma tersedia, komponen bisa disesuaikan lewat props, variant, dan utility classes tanpa hard-coding style final.
