@@ -231,3 +231,10 @@ File ini adalah sumber pengetahuan proyek yang wajib di-update oleh AI setiap ka
 - Files: `src/modules/datasets/components/documents-page.tsx`, `documents-summary-cards.tsx`, `documents-filters.tsx`, `documents-table.tsx`, `document-kb-detail-view.tsx`, `upload-document-sheet.tsx`, `constants/documents-ui.ts`, `lib/documents-utils.ts`, `create-dataset-wizard.tsx`, `src/app/page.tsx`, `src/modules/datasets/index.ts`
 - Result: Documents berdiri sendiri sebagai hub manajemen dokumen & knowledge base; build OK.
 - Next: Hubungkan global header search ke filter Documents; persist selected KB across navigation.
+
+## 2026-06-13 16:55 (UTC+7) - assistant
+- Task: Push project ke GitHub.
+- Action: Commit seluruh perubahan (115 files, migrasi ke `src/`, modul LLM Ops UI); buat repo `NexusQuantum/nqllmops` via GitHub API; tambah remote `origin`; push branch `main`.
+- Files: seluruh working tree; `.git/config` (remote origin)
+- Result: Push sukses ke https://github.com/NexusQuantum/nqllmops — branch `main` tracking `origin/main`.
+- Next: —
