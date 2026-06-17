@@ -8,21 +8,30 @@ import {
   RotateCw,
   Square,
   Trash2,
-  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MockBadge } from "@/components/ui/mock-badge";
 import { Progress } from "@/components/ui/progress";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { taskUi } from "@/modules/tasks/constants/task-ui";
-import { formatDateTime, formatDuration } from "@/modules/tasks/lib/utils";
-import type { AITask, TaskTimelineStep } from "@/modules/tasks/types";
+import { formatDateTime, formatDuration, latestRun, taskStatus } from "@/modules/tasks/lib/utils";
+import type { Task, TaskStatus, TaskTimelineStep } from "@/modules/tasks/types";
 import { cn } from "@/lib/utils";
 
 import { TaskStatusBadge } from "./task-status-badge";
 
+const ZERO_RESOURCE = { gpu: 0, vram: 0, cpu: 0, memory: 0, tokensProcessed: 0, estimatedCost: 0 };
+
 type TaskDetailDrawerProps = {
-  task: AITask | null;
+  task: Task | null;
   onClose: () => void;
   onStart: (id: string) => void;
   onPause: (id: string) => void;
@@ -44,49 +53,39 @@ export function TaskDetailDrawer({
 }: TaskDetailDrawerProps) {
   if (!task) return null;
 
-  const canStart = task.status === "Draft" || task.status === "Queued" || task.status === "Paused";
-  const canPause = task.status === "Running";
-  const canStop =
-    task.status === "Running" || task.status === "Paused" || task.status === "Retrying";
-  const canRetry = task.status === "Failed";
+  const run = latestRun(task);
+  const status = taskStatus(task);
+  const canStart = status === "Draft" || status === "Queued" || status === "Paused";
+  const canPause = status === "Running";
+  const canStop = status === "Running" || status === "Paused" || status === "Retrying";
+  const canRetry = status === "Failed";
   const hp = task.hyperparameters;
-  const ru = task.resourceUsage;
+  const ru = run?.resourceUsage ?? ZERO_RESOURCE;
+  const startLabel = status === "Draft" ? "Run" : status === "Paused" ? "Resume" : "Start";
 
   return (
-    <>
-      <button
-        type="button"
-        className="fixed inset-0 z-50 bg-black/40"
-        aria-label="Close task detail"
-        onClick={onClose}
-      />
-      <aside
-        className="fixed top-0 right-0 z-50 flex h-full w-full max-w-2xl flex-col border-l border-border bg-white shadow-xl"
-        role="dialog"
-        aria-labelledby="task-detail-title"
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-          <div className="min-w-0 flex-1">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <TaskStatusBadge status={task.status} />
-              <span className="rounded bg-[#fff0e8] px-2 py-0.5 text-[12px] font-medium text-[#ff5001]">
-                {task.type}
-              </span>
-            </div>
-            <h2 id="task-detail-title" className="truncate text-xl font-semibold text-[#ff5001]">
-              {task.name}
-            </h2>
-            <p className="text-[14px] text-[#5d5d5d]">{task.experimentName}</p>
+    <Sheet
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
+        <SheetHeader className="border-b border-border px-5 py-4 text-left">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <TaskStatusBadge status={status} />
+            <span className="rounded bg-primary-soft px-2 py-0.5 text-[12px] font-medium text-primary">
+              {task.type}
+            </span>
           </div>
-          <Button type="button" variant="ghost" size="icon" onClick={onClose}>
-            <X className="size-4" />
-          </Button>
-        </div>
+          <SheetTitle className="truncate text-xl text-primary">{task.name}</SheetTitle>
+          <SheetDescription>{task.experimentName}</SheetDescription>
+        </SheetHeader>
 
         <div className="flex flex-wrap gap-2 border-b border-border px-5 py-3">
           {canStart ? (
             <Button type="button" size="sm" onClick={() => onStart(task.id)}>
-              <Play className="size-3.5" /> Start
+              <Play className="size-3.5" /> {startLabel}
             </Button>
           ) : null}
           {canPause ? (
@@ -124,17 +123,17 @@ export function TaskDetailDrawer({
               <Meta label="Owner" value={task.owner} />
               <Meta label="Priority" value={task.priority} />
               <Meta label="Created" value={formatDateTime(task.createdAt)} />
-              <Meta label="Started" value={formatDateTime(task.startedAt)} />
-              <Meta label="Finished" value={formatDateTime(task.finishedAt)} />
-              <Meta label="Duration" value={formatDuration(task.durationMs)} />
+              <Meta label="Started" value={formatDateTime(run?.startedAt)} />
+              <Meta label="Finished" value={formatDateTime(run?.finishedAt)} />
+              <Meta label="Duration" value={formatDuration(run?.durationMs ?? 0)} />
             </dl>
-            {task.status === "Running" || task.status === "Retrying" ? (
+            {status === "Running" || status === "Retrying" ? (
               <div className="mt-4">
-                <div className="mb-1 flex justify-between text-[13px] text-[#5d5d5d]">
+                <div className="mb-1 flex justify-between text-[13px] text-ink-soft">
                   <span>Progress</span>
-                  <span className="tabular-nums">{task.progress}%</span>
+                  <span className="tabular-nums">{run?.progress ?? 0}%</span>
                 </div>
-                <Progress value={task.progress} />
+                <Progress value={run?.progress ?? 0} />
               </div>
             ) : null}
           </Section>
@@ -148,9 +147,9 @@ export function TaskDetailDrawer({
               <Meta label="Compute Target" value={task.computeTarget} />
               <Meta label="GPU Required" value={String(task.gpuRequired)} />
             </dl>
-            <div className="mt-3 rounded-md border border-border bg-[#fafafa] p-3 text-[13px]">
-              <p className="mb-2 font-medium text-[#ff5001]">Hyperparameters</p>
-              <div className="grid grid-cols-2 gap-2 text-[#5d5d5d]">
+            <div className="mt-3 rounded-md border border-border bg-surface p-3 text-[13px]">
+              <p className="mb-2 font-medium text-primary">Hyperparameters</p>
+              <div className="grid grid-cols-2 gap-2 text-ink-soft">
                 <span>Epochs: {hp.epochs}</span>
                 <span>Batch: {hp.batchSize}</span>
                 <span>LR: {hp.learningRate}</span>
@@ -164,31 +163,67 @@ export function TaskDetailDrawer({
             </div>
           </Section>
 
+          <Section title="Runs">
+            {task.runs.length === 0 ? (
+              <p className="text-[14px] text-ink-soft">
+                No runs yet. Start this task to create run #1.
+              </p>
+            ) : (
+              <ul className="space-y-1.5">
+                {task.runs.map((r) => (
+                  <li
+                    key={r.id}
+                    className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-[13px]"
+                  >
+                    <span className="font-medium text-ink">Run #{r.attempt}</span>
+                    <TaskStatusBadge status={r.status} />
+                    <span className="ml-auto tabular-nums text-ink-soft">
+                      {formatDuration(r.durationMs)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
           <Section title="Execution Timeline">
-            <Timeline steps={task.timeline} status={task.status} />
+            {run ? (
+              <Timeline steps={run.timeline} status={status} />
+            ) : (
+              <p className="text-[14px] text-ink-soft">No runs yet.</p>
+            )}
           </Section>
 
           <Section title="Resource Usage">
+            <div className="mb-3 flex items-center gap-2">
+              <MockBadge />
+              <p className="text-[12px] text-ink-soft">
+                TL tidak meng-expose metrik GPU realtime maupun estimasi biaya per job — angka di
+                bawah masih contoh.
+              </p>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <ResourceBar label="GPU" value={ru.gpu} />
               <ResourceBar label="VRAM" value={ru.vram} />
               <ResourceBar label="CPU" value={ru.cpu} />
               <ResourceBar label="Memory" value={ru.memory} />
             </div>
-            <div className="mt-3 flex flex-wrap gap-4 text-[14px] text-[#5d5d5d]">
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-[14px] text-ink-soft">
               <span>Tokens: {ru.tokensProcessed.toLocaleString()}</span>
-              <span>Est. cost: ${ru.estimatedCost.toFixed(2)}</span>
+              <span className="inline-flex items-center gap-1.5">
+                Est. cost: ${ru.estimatedCost.toFixed(2)} <MockBadge />
+              </span>
             </div>
           </Section>
 
           <Section title="Logs">
             <div className="max-h-48 overflow-y-auto rounded-md bg-[#1a1a1a] p-3 font-mono text-[12px] leading-5 text-[#e4e4e7]">
-              {task.logs.length === 0 ? (
-                <p className="text-[#71717a]">No logs yet.</p>
+              {!run || run.logs.length === 0 ? (
+                <p className="text-ink-faint-strong">No logs yet.</p>
               ) : (
-                task.logs.map((log, i) => (
+                run.logs.map((log, i) => (
                   <p key={`${log.time}-${i}`}>
-                    <span className="text-[#a1a1aa]">[{log.time}]</span> {log.message}
+                    <span className="text-ink-faint">[{log.time}]</span> {log.message}
                   </p>
                 ))
               )}
@@ -196,21 +231,21 @@ export function TaskDetailDrawer({
           </Section>
 
           <Section title="Output / Artifacts">
-            {task.artifacts.length === 0 ? (
-              <p className="text-[14px] text-[#5d5d5d]">
-                No artifacts yet. Outputs appear when the task completes.
+            {!run || run.artifacts.length === 0 ? (
+              <p className="text-[14px] text-ink-soft">
+                No artifacts yet. Outputs appear when the run completes.
               </p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
-                {task.artifacts.map((artifact) => (
+                {run.artifacts.map((artifact) => (
                   <Card key={artifact.id} className="shadow-sm">
                     <CardHeader className="pb-1">
-                      <CardTitle className="text-[14px] font-medium text-[#ff5001]">
+                      <CardTitle className="text-[14px] font-medium text-primary">
                         {artifact.name}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="flex items-center justify-between pt-0">
-                      <div className="text-[12px] text-[#5d5d5d]">
+                      <div className="text-[12px] text-ink-soft">
                         <p>{artifact.type}</p>
                         <p>{artifact.size}</p>
                       </div>
@@ -224,15 +259,15 @@ export function TaskDetailDrawer({
             )}
           </Section>
         </div>
-      </aside>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className={cn("mb-3 text-[#ff5001]", taskUi.section)}>{title}</h3>
+      <h3 className={cn("mb-3 text-primary", taskUi.section)}>{title}</h3>
       {children}
     </section>
   );
@@ -241,10 +276,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Meta({ label, value, full }: { label: string; value: string; full?: boolean }) {
   return (
     <div className={full ? "sm:col-span-2" : undefined}>
-      <dt className="text-[12px] font-medium uppercase tracking-wide text-[#5d5d5d]">
+      <dt className="text-[12px] font-medium uppercase tracking-wide text-ink-soft">
         {label}
       </dt>
-      <dd className="mt-0.5 text-[#551d00]">{value}</dd>
+      <dd className="mt-0.5 text-ink">{value}</dd>
     </div>
   );
 }
@@ -252,7 +287,7 @@ function Meta({ label, value, full }: { label: string; value: string; full?: boo
 function ResourceBar({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <div className="mb-1 flex justify-between text-[13px] text-[#5d5d5d]">
+      <div className="mb-1 flex justify-between text-[13px] text-ink-soft">
         <span>{label}</span>
         <span className="tabular-nums">{value}%</span>
       </div>
@@ -266,7 +301,7 @@ function Timeline({
   status,
 }: {
   steps: TaskTimelineStep[];
-  status: AITask["status"];
+  status: TaskStatus;
 }) {
   return (
     <ol className="space-y-0">
@@ -285,11 +320,11 @@ function Timeline({
               <span
                 className={cn(
                   "grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
-                  stepStatus === "completed" && "bg-[#ecfdf3] text-[#15803d]",
-                  stepStatus === "active" && "bg-[#fff7e6] text-[#b45309] ring-2 ring-[#f59e0b]/30",
-                  stepStatus === "failed" && "bg-[#fef2f2] text-[#dc2626]",
-                  stepStatus === "pending" && "bg-[#f4f4f5] text-[#a1a1aa]",
-                  stepStatus === "skipped" && "bg-[#f4f4f5] text-[#d4d4d8]"
+                  stepStatus === "completed" && "bg-success-soft text-success",
+                  stepStatus === "active" && "bg-warning-soft text-warning ring-2 ring-warning-solid/30",
+                  stepStatus === "failed" && "bg-danger-soft text-danger",
+                  stepStatus === "pending" && "bg-surface-2 text-ink-faint",
+                  stepStatus === "skipped" && "bg-surface-2 text-[#d4d4d8]"
                 )}
               >
                 {stepStatus === "completed" ? "✓" : stepStatus === "failed" ? "!" : index + 1}
@@ -297,9 +332,9 @@ function Timeline({
               {!isLast ? <span className="my-1 w-px flex-1 bg-border min-h-[20px]" /> : null}
             </div>
             <div className="pb-4">
-              <p className="text-[14px] font-medium text-[#551d00]">{step.label}</p>
+              <p className="text-[14px] font-medium text-ink">{step.label}</p>
               {step.timestamp ? (
-                <p className="text-[12px] text-[#5d5d5d]">{step.timestamp}</p>
+                <p className="text-[12px] text-ink-soft">{step.timestamp}</p>
               ) : null}
             </div>
           </li>

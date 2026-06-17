@@ -22,6 +22,68 @@
   --input: #e2e8f0;
   --ring: #ff5001;
 
+  /* Brand shades (exact values, centralized) */
+  --primary-soft: #fff0e8;
+  --primary-strong: #c2410c;
+  --primary-light: #ff9c6d;
+
+  /* Neutral ink (text) + surfaces + hairlines */
+  --ink: #551d00;
+  --ink-soft: #5d5d5d;
+  --ink-faint: #a1a1aa;
+  --ink-faint-strong: #71717a;
+  --surface: #fafafa;
+  --surface-2: #f4f4f5;
+  --hairline: #e2e8f0;
+
+  /* Status palette (text + soft background) */
+  --success: #15803d;
+  --success-soft: #ecfdf3;
+  --warning: #b45309;
+  --warning-soft: #fff7e6;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --info: #2563eb;
+  --info-soft: #eff6ff;
+
+  /* Status palette — extended variants (solid / soft / border / strong) */
+  --success-solid: #22c55e;
+  --success-bright: #34c759;
+  --success-border: #bbf7d0;
+  --warning-solid: #f59e0b;
+  --warning-soft-2: #fef3c7;
+  --warning-soft-3: #fffbeb;
+  --warning-border: #fde68a;
+  --warning-strong: #92400e;
+  --warning-strong-2: #78350f;
+  --warning-gold: #db9f00;
+  --danger-solid: #ef4444;
+  --danger-border: #fecaca;
+  --danger-strong: #991b1b;
+  --danger-strong-2: #7f1d1d;
+  --info-solid: #3b82f6;
+  --info-strong: #1d4ed8;
+  --info-bright: #569cff;
+  --info-light: #93c5fd;
+
+  /* Accent palettes (purple / pink) */
+  --purple: #7c3aed;
+  --purple-solid: #8b5cf6;
+  --purple-soft: #f5f3ff;
+  --purple-strong: #6d28d9;
+  --purple-light: #c4b5fd;
+  --purple-bright: #b66bff;
+  --pink: #be185d;
+  --pink-solid: #ec4899;
+  --pink-soft: #fce7f3;
+
+  /* Extended neutrals + brand tints */
+  --ink-strong: #52525b;
+  --hairline-2: #e5e7eb;
+  --surface-3: #f0f0f0;
+  --primary-tint: #fff7ed;
+  --primary-tint-2: #fffaf7;
+
   /* Optional chart/sidebar primitives used by shadcn */
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);

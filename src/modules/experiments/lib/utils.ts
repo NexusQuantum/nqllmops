@@ -1,4 +1,5 @@
-import type { AITask, TaskStatus } from "@/modules/tasks/types";
+import type { Task, TaskStatus } from "@/modules/tasks/types";
+import { latestRun, taskProgress, taskStatus } from "@/modules/tasks/lib/utils";
 
 import type { Experiment, ExperimentStatus, ExperimentTaskStats } from "../types";
 
@@ -31,28 +32,31 @@ export function formatDuration(ms: number): string {
   return `${totalSeconds}s`;
 }
 
-export function getTasksForExperiment(tasks: AITask[], experimentId: string): AITask[] {
+export function getTasksForExperiment(tasks: Task[], experimentId: string): Task[] {
   return tasks.filter((t) => t.experimentId === experimentId);
 }
 
-export function getExperimentTaskStats(tasks: AITask[], experimentId: string): ExperimentTaskStats {
+export function getExperimentTaskStats(tasks: Task[], experimentId: string): ExperimentTaskStats {
   const related = getTasksForExperiment(tasks, experimentId);
   const totalTasks = related.length;
-  const runningTasks = related.filter(
-    (t) => t.status === "Running" || t.status === "Retrying"
-  ).length;
-  const queuedTasks = related.filter((t) => t.status === "Queued").length;
-  const completedTasks = related.filter((t) => t.status === "Completed").length;
-  const failedTasks = related.filter((t) => t.status === "Failed").length;
+  const runningTasks = related.filter((t) => {
+    const s = taskStatus(t);
+    return s === "Running" || s === "Retrying";
+  }).length;
+  const queuedTasks = related.filter((t) => taskStatus(t) === "Queued").length;
+  const completedTasks = related.filter((t) => taskStatus(t) === "Completed").length;
+  const failedTasks = related.filter((t) => taskStatus(t) === "Failed").length;
   const overallProgress =
     totalTasks > 0
-      ? Math.round(related.reduce((sum, t) => sum + t.progress, 0) / totalTasks)
+      ? Math.round(related.reduce((sum, t) => sum + taskProgress(t), 0) / totalTasks)
       : 0;
-  const completedWithDuration = related.filter((t) => t.durationMs > 0);
+  const completedWithDuration = related
+    .map(latestRun)
+    .filter((r) => r != null && r.durationMs > 0);
   const averageDurationMs =
     completedWithDuration.length > 0
       ? Math.round(
-          completedWithDuration.reduce((sum, t) => sum + t.durationMs, 0) /
+          completedWithDuration.reduce((sum, r) => sum + (r?.durationMs ?? 0), 0) /
             completedWithDuration.length
         )
       : 0;
@@ -70,7 +74,7 @@ export function getExperimentTaskStats(tasks: AITask[], experimentId: string): E
 
 export function deriveExperimentStatus(
   experiment: Experiment,
-  tasks: AITask[]
+  tasks: Task[]
 ): ExperimentStatus {
   if (experiment.status === "Archived") return "Archived";
 
@@ -78,15 +82,16 @@ export function deriveExperimentStatus(
   if (related.length === 0) {
     return experiment.status === "Draft" ? "Draft" : "Active";
   }
-  if (related.some((t) => t.status === "Running" || t.status === "Retrying")) {
+  const statuses = related.map(taskStatus);
+  if (statuses.some((s) => s === "Running" || s === "Retrying")) {
     return "Running";
   }
-  if (related.some((t) => t.status === "Failed")) return "Failed";
-  if (related.every((t) => t.status === "Completed")) return "Completed";
+  if (statuses.some((s) => s === "Failed")) return "Failed";
+  if (statuses.every((s) => s === "Completed")) return "Completed";
   return experiment.status === "Draft" ? "Draft" : "Active";
 }
 
-export function countTasksByStatus(tasks: AITask[], experimentId: string): Record<TaskStatus, number> {
+export function countTasksByStatus(tasks: Task[], experimentId: string): Record<TaskStatus, number> {
   const related = getTasksForExperiment(tasks, experimentId);
   const counts = {
     Draft: 0,
@@ -99,7 +104,7 @@ export function countTasksByStatus(tasks: AITask[], experimentId: string): Recor
     Retrying: 0,
   } satisfies Record<TaskStatus, number>;
   for (const task of related) {
-    counts[task.status] += 1;
+    counts[taskStatus(task)] += 1;
   }
   return counts;
 }
@@ -108,10 +113,10 @@ export const statusStyles: Record<
   ExperimentStatus,
   { bg: string; text: string; dot: string }
 > = {
-  Draft: { bg: "bg-[#f4f4f5]", text: "text-[#5d5d5d]", dot: "bg-[#a1a1aa]" },
-  Active: { bg: "bg-[#eff6ff]", text: "text-[#2563eb]", dot: "bg-[#3b82f6]" },
-  Running: { bg: "bg-[#fff7e6]", text: "text-[#b45309]", dot: "bg-[#f59e0b]" },
-  Completed: { bg: "bg-[#ecfdf3]", text: "text-[#15803d]", dot: "bg-[#22c55e]" },
-  Failed: { bg: "bg-[#fef2f2]", text: "text-[#dc2626]", dot: "bg-[#ef4444]" },
-  Archived: { bg: "bg-[#f4f4f5]", text: "text-[#71717a]", dot: "bg-[#a1a1aa]" },
+  Draft: { bg: "bg-surface-2", text: "text-ink-soft", dot: "bg-ink-faint" },
+  Active: { bg: "bg-info-soft", text: "text-info", dot: "bg-info-solid" },
+  Running: { bg: "bg-warning-soft", text: "text-warning", dot: "bg-warning-solid" },
+  Completed: { bg: "bg-success-soft", text: "text-success", dot: "bg-success-solid" },
+  Failed: { bg: "bg-danger-soft", text: "text-danger", dot: "bg-danger-solid" },
+  Archived: { bg: "bg-surface-2", text: "text-ink-faint-strong", dot: "bg-ink-faint" },
 };

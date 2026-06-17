@@ -1,27 +1,33 @@
-import type { HTMLAttributes } from "react";
+"use client"
 
-import { cn } from "@/lib/utils";
+import { Progress as ProgressPrimitive } from "@base-ui/react/progress"
 
-type ProgressProps = HTMLAttributes<HTMLDivElement> & {
-  value?: number;
-};
+import { cn } from "@/lib/utils"
 
-function Progress({ className, value = 0, ...props }: ProgressProps) {
-  const clampedValue = Math.max(0, Math.min(100, value));
-
+// Brand-tuned wrapper: keeps the original one-call API
+// (`<Progress value={n} className="h-1.5" />`, where className sizes the bar)
+// while delegating ARIA (role="progressbar", aria-valuenow/min/max) to base-ui.
+function Progress({
+  className,
+  value,
+  ...props
+}: ProgressPrimitive.Root.Props) {
   return (
-    <div
-      data-slot="progress"
-      className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-muted", className)}
-      {...props}
-    >
-      <div
-        data-slot="progress-indicator"
-        className="h-full rounded-full bg-[#ff5001] transition-all"
-        style={{ width: `${clampedValue}%` }}
-      />
-    </div>
-  );
+    <ProgressPrimitive.Root value={value} data-slot="progress" {...props}>
+      <ProgressPrimitive.Track
+        data-slot="progress-track"
+        className={cn(
+          "relative h-1.5 w-full overflow-hidden rounded-full bg-muted",
+          className
+        )}
+      >
+        <ProgressPrimitive.Indicator
+          data-slot="progress-indicator"
+          className="h-full rounded-full bg-primary transition-all"
+        />
+      </ProgressPrimitive.Track>
+    </ProgressPrimitive.Root>
+  )
 }
 
-export { Progress };
+export { Progress }

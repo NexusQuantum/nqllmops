@@ -1,11 +1,11 @@
 export const datasetUi = {
   body: "text-[14px] leading-5",
   title: "text-2xl font-semibold leading-8 tracking-tight",
-  subheading: "text-base leading-6 text-[#5d5d5d]",
+  subheading: "text-base leading-6 text-ink-soft",
   section: "text-lg font-semibold leading-7 tracking-tight",
-  detailTitle: "text-lg font-semibold leading-tight text-[#ff5001]",
+  detailTitle: "text-lg font-semibold leading-tight text-primary",
   metric: "text-2xl font-semibold leading-8 tabular-nums tracking-tight",
-  label: "text-[12px] font-medium text-[#5d5d5d]",
+  label: "text-[12px] font-medium text-ink-soft",
 } as const;
 
 export {
@@ -59,12 +59,12 @@ export const RAG_INDEX_STATUS_STYLES: Record<
   string,
   { bg: string; text: string }
 > = {
-  "Not Indexed": { bg: "bg-[#f4f4f5]", text: "text-[#71717a]" },
-  Indexing: { bg: "bg-[#fff7ed]", text: "text-[#c2410c]" },
-  Ready: { bg: "bg-[#ecfdf3]", text: "text-[#15803d]" },
-  Stale: { bg: "bg-[#fef3c7]", text: "text-[#b45309]" },
-  Failed: { bg: "bg-[#fef2f2]", text: "text-[#dc2626]" },
+  "Not Indexed": { bg: "bg-surface-2", text: "text-ink-faint-strong" },
+  Indexing: { bg: "bg-primary-tint", text: "text-primary-strong" },
+  Ready: { bg: "bg-success-soft", text: "text-success" },
+  Stale: { bg: "bg-warning-soft-2", text: "text-warning" },
+  Failed: { bg: "bg-danger-soft", text: "text-danger" },
 };
 
-export const panelClassName = "rounded-lg border border-[#e2e8f0] bg-[#fafafa]";
-export const tableWrapClassName = "overflow-x-auto rounded-lg border border-[#e2e8f0] bg-white";
+export const panelClassName = "rounded-lg border border-hairline bg-surface";
+export const tableWrapClassName = "overflow-x-auto rounded-lg border border-hairline bg-white";

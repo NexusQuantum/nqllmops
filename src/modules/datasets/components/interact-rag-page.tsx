@@ -1,11 +1,19 @@
 "use client";
 
 import { Loader2, MessageSquare, Send } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { datasetUi, panelClassName, selectClassName } from "@/modules/datasets/constants/dataset-ui";
+import { MockBanner } from "@/components/ui/mock-banner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { datasetUi, panelClassName } from "@/modules/datasets/constants/dataset-ui";
 import { useDatasets } from "@/modules/datasets/hooks/use-datasets";
 import type { RagQueryResult } from "@/modules/datasets/types";
 import { cn } from "@/lib/utils";
@@ -43,6 +51,7 @@ export function InteractRagPage() {
   ]);
   const [loading, setLoading] = useState(false);
   const [lastSources, setLastSources] = useState<RagQueryResult[]>([]);
+  const msgIdRef = useRef(0);
 
   const selectedKb = readyBases.find((kb) => kb.id === kbId) ?? readyBases[0];
 
@@ -51,7 +60,7 @@ export function InteractRagPage() {
     if (!trimmed || !selectedKb) return;
 
     const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: `u-${msgIdRef.current++}`,
       role: "user",
       content: trimmed,
     };
@@ -68,7 +77,7 @@ export function InteractRagPage() {
     setMessages((prev) => [
       ...prev,
       {
-        id: `a-${Date.now()}`,
+        id: `a-${msgIdRef.current++}`,
         role: "assistant",
         content:
           result?.answer ??
@@ -82,8 +91,8 @@ export function InteractRagPage() {
   if (readyBases.length === 0) {
     return (
       <div className="flex min-h-[320px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 p-8 text-center">
-        <MessageSquare className="size-10 text-[#ff5001]/60" />
-        <h2 className={cn("mt-4 text-[#ff5001]", datasetUi.title)}>Document Q&amp;A</h2>
+        <MessageSquare className="size-10 text-primary/60" />
+        <h2 className={cn("mt-4 text-primary", datasetUi.title)}>Document Q&amp;A</h2>
         <p className={cn("mt-2 max-w-md", datasetUi.subheading)}>
           No indexed knowledge bases yet. Add documents and complete indexing before asking questions
           here.
@@ -94,39 +103,58 @@ export function InteractRagPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="border-b border-[#e2e8f0] pb-4">
-        <h1 className={cn("text-[#ff5001]", datasetUi.title)}>Interact</h1>
+      <div className="border-b border-hairline pb-4">
+        <h1 className={cn("text-primary", datasetUi.title)}>Interact</h1>
         <p className={cn("mt-1", datasetUi.subheading)}>
           Ask questions and get answers grounded in your team&apos;s documents.
         </p>
       </div>
 
+      <MockBanner>
+        RAG belum didukung backend Transformer Lab (Documents hanya penyimpanan file).
+        Jawaban dan skor sumber di bawah masih contoh (mock).
+      </MockBanner>
+
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1fr_320px]">
         <div className="flex min-h-[480px] flex-col rounded-lg border border-border">
-          <div className="flex flex-wrap gap-3 border-b border-border bg-[#fafafa] p-3">
+          <div className="flex flex-wrap gap-3 border-b border-border bg-surface p-3">
             <Field label="Knowledge Base">
-              <select
+              <Select
+                items={readyBases.map((kb) => ({ value: kb.id, label: kb.name }))}
                 value={selectedKb?.id ?? kbId}
-                onChange={(e) => setKbId(e.target.value)}
-                className={cn(selectClassName, "min-w-[200px]")}
+                onValueChange={(next) => next && setKbId(next)}
               >
-                {readyBases.map((kb) => (
-                  <option key={kb.id} value={kb.id}>
-                    {kb.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger aria-label="Knowledge Base" className="min-w-[200px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {readyBases.map((kb) => (
+                    <SelectItem key={kb.id} value={kb.id}>
+                      {kb.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
             <Field label="Answer model">
-              <select
+              <Select
+                items={[
+                  { value: "meta-llama/Llama-3.1-8B-Instruct", label: "Llama 3.1 8B Instruct" },
+                  { value: "Qwen/Qwen2.5-7B-Instruct", label: "Qwen 2.5 7B Instruct" },
+                  { value: "gpt-4o-mini", label: "GPT-4o-mini (API)" },
+                ]}
                 value={llmModel}
-                onChange={(e) => setLlmModel(e.target.value)}
-                className={cn(selectClassName, "min-w-[220px]")}
+                onValueChange={(next) => next && setLlmModel(next)}
               >
-                <option value="meta-llama/Llama-3.1-8B-Instruct">Llama 3.1 8B Instruct</option>
-                <option value="Qwen/Qwen2.5-7B-Instruct">Qwen 2.5 7B Instruct</option>
-                <option value="gpt-4o-mini">GPT-4o-mini (API)</option>
-              </select>
+                <SelectTrigger aria-label="Answer model" className="min-w-[220px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="meta-llama/Llama-3.1-8B-Instruct">Llama 3.1 8B Instruct</SelectItem>
+                  <SelectItem value="Qwen/Qwen2.5-7B-Instruct">Qwen 2.5 7B Instruct</SelectItem>
+                  <SelectItem value="gpt-4o-mini">GPT-4o-mini (API)</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
           </div>
 
@@ -137,15 +165,15 @@ export function InteractRagPage() {
                 className={cn(
                   "max-w-[90%] rounded-lg px-3 py-2 text-[14px] leading-relaxed",
                   msg.role === "user"
-                    ? "ml-auto bg-[#ff5001] text-white"
-                    : "bg-[#f4f4f5] text-[#551d00]"
+                    ? "ml-auto bg-primary text-white"
+                    : "bg-surface-2 text-ink"
                 )}
               >
                 {msg.content}
               </div>
             ))}
             {loading && (
-              <div className="flex items-center gap-2 text-[13px] text-[#5d5d5d]">
+              <div className="flex items-center gap-2 text-[13px] text-ink-soft">
                 <Loader2 className="size-4 animate-spin" />
                 Finding relevant sources…
               </div>
@@ -159,7 +187,7 @@ export function InteractRagPage() {
                   key={q}
                   type="button"
                   onClick={() => sendQuery(q)}
-                  className="rounded-full border border-border bg-white px-2.5 py-1 text-[11px] text-[#5d5d5d] hover:border-[#ff5001]/40 hover:text-[#ff5001]"
+                  className="rounded-full border border-border bg-white px-2.5 py-1 text-[11px] text-ink-soft hover:border-primary/40 hover:text-primary"
                 >
                   {q}
                 </button>
@@ -186,23 +214,23 @@ export function InteractRagPage() {
         </div>
 
         <aside className={cn(panelClassName, "flex flex-col p-4")}>
-          <h2 className="text-[14px] font-semibold text-[#ff5001]">Sources</h2>
-          <p className="mt-1 text-[12px] text-[#5d5d5d]">
+          <h2 className="text-[14px] font-semibold text-primary">Sources</h2>
+          <p className="mt-1 text-[12px] text-ink-soft">
             Passages retrieved with {selectedKb?.rag?.indexConfig.embeddingModelName ?? "your embedding model"}
           </p>
           <div className="mt-3 flex-1 space-y-3 overflow-y-auto">
             {lastSources.length === 0 ? (
-              <p className="text-[13px] text-[#5d5d5d]">Ask a question to see which sources were used.</p>
+              <p className="text-[13px] text-ink-soft">Ask a question to see which sources were used.</p>
             ) : (
               lastSources.map(({ chunk, score }) => (
                 <div key={chunk.id} className="rounded-md border border-border bg-white p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-medium text-[#ff5001]">{chunk.documentName}</p>
-                    <span className="text-[11px] tabular-nums text-[#34c759]">
+                    <p className="text-[11px] font-medium text-primary">{chunk.documentName}</p>
+                    <span className="text-[11px] tabular-nums text-success-bright">
                       {(score * 100).toFixed(0)}%
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[12px] leading-relaxed text-[#551d00]">{chunk.content}</p>
+                  <p className="mt-1.5 text-[12px] leading-relaxed text-ink">{chunk.content}</p>
                 </div>
               ))
             )}
@@ -216,7 +244,7 @@ export function InteractRagPage() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="space-y-1">
-      <span className="text-[11px] font-medium text-[#5d5d5d]">{label}</span>
+      <span className="text-[11px] font-medium text-ink-soft">{label}</span>
       {children}
     </label>
   );

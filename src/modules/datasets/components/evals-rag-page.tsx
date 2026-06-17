@@ -4,8 +4,17 @@ import { FlaskConical, Plus, TrendingUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { MockBanner } from "@/components/ui/mock-banner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { MOCK_RAG_EVAL_RUNS } from "@/modules/datasets/data/rag-mock-data";
-import { datasetUi, panelClassName, tableWrapClassName } from "@/modules/datasets/constants/dataset-ui";
+import { datasetUi, panelClassName } from "@/modules/datasets/constants/dataset-ui";
 import { useLlmOps } from "@/modules/llm-ops/context/llm-ops-provider";
 import type { RagEvalMetric } from "@/modules/datasets/types";
 import { cn } from "@/lib/utils";
@@ -15,9 +24,9 @@ export function EvalsRagPage() {
 
   return (
     <div className="min-w-0 w-full space-y-4">
-      <div className="flex flex-col gap-4 border-b border-[#e2e8f0] pb-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-hairline pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className={cn("text-[#ff5001]", datasetUi.title)}>Evals</h1>
+          <h1 className={cn("text-primary", datasetUi.title)}>Evals</h1>
           <p className={cn("mt-1 max-w-2xl", datasetUi.subheading)}>
             Measure how well your knowledge bases retrieve the right information and produce
             trustworthy answers.
@@ -29,6 +38,11 @@ export function EvalsRagPage() {
         </Button>
       </div>
 
+      <MockBanner>
+        RAG evaluation (Contextual Precision / Answer Relevancy / Faithfulness) belum ada di
+        backend Transformer Lab — semua skor dan run di bawah masih contoh (mock).
+      </MockBanner>
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
           ["Contextual Precision", "How often the right passages are retrieved", "0.89"],
@@ -37,12 +51,12 @@ export function EvalsRagPage() {
         ].map(([title, desc, score]) => (
           <div key={title} className={cn(panelClassName, "p-4")}>
             <div className="flex items-center justify-between">
-              <p className="text-[13px] font-medium text-[#551d00]">{title}</p>
-              <FlaskConical className="size-4 text-[#ff5001]/70" />
+              <p className="text-[13px] font-medium text-ink">{title}</p>
+              <FlaskConical className="size-4 text-primary/70" />
             </div>
-            <p className="mt-1 text-[24px] font-semibold tabular-nums text-[#ff5001]">{score}</p>
-            <p className="mt-1 text-[12px] text-[#5d5d5d]">{desc}</p>
-            <p className="mt-2 flex items-center gap-1 text-[11px] text-[#34c759]">
+            <p className="mt-1 text-[24px] font-semibold tabular-nums text-primary">{score}</p>
+            <p className="mt-1 text-[12px] text-ink-soft">{desc}</p>
+            <p className="mt-2 flex items-center gap-1 text-[11px] text-success-bright">
               <TrendingUp className="size-3" />
               Improvement after embedding fine-tune
             </p>
@@ -51,18 +65,18 @@ export function EvalsRagPage() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-[16px] font-semibold text-[#ff5001]">Recent runs</h2>
+        <h2 className="text-[16px] font-semibold text-primary">Recent runs</h2>
         {MOCK_RAG_EVAL_RUNS.map((run) => (
           <div key={run.id} className={cn(panelClassName, "p-4")}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="font-semibold text-[#551d00]">{run.name}</p>
-                <p className="mt-0.5 text-[12px] text-[#5d5d5d]">
+                <p className="font-semibold text-ink">{run.name}</p>
+                <p className="mt-0.5 text-[12px] text-ink-soft">
                   {run.knowledgeBaseName} · {run.embeddingModel} · {run.status}
                 </p>
               </div>
               {run.taskId ? (
-                <span className="rounded bg-[#f4f4f5] px-2 py-0.5 text-[11px] text-[#5d5d5d]">
+                <span className="rounded bg-surface-2 px-2 py-0.5 text-[11px] text-ink-soft">
                   Linked task
                 </span>
               ) : null}
@@ -73,17 +87,17 @@ export function EvalsRagPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-[16px] font-semibold text-[#ff5001]">Recommended workflow</h2>
-        <div className={tableWrapClassName}>
-          <table className="w-full text-left text-[13px]">
-            <thead className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium text-[#5d5d5d]">
-              <tr>
-                <th className="p-2">Step</th>
-                <th className="p-2">What to do</th>
-                <th className="p-2">Where</th>
-              </tr>
-            </thead>
-            <tbody>
+        <h2 className="text-[16px] font-semibold text-primary">Recommended workflow</h2>
+        <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+          <Table className="text-[13px]">
+            <TableHeader>
+              <TableRow className="bg-surface">
+                <TableHead>Step</TableHead>
+                <TableHead>What to do</TableHead>
+                <TableHead>Where</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {[
                 ["1", "Add source documents", "Documents"],
                 ["2", "Build an evaluation Q&A set", "Tasks → RAG QA Generation"],
@@ -91,14 +105,14 @@ export function EvalsRagPage() {
                 ["4", "Test answers with real questions", "Interact"],
                 ["5", "Score retrieval and answer quality", "Evals or Tasks → RAG Evaluation"],
               ].map(([step, action, where]) => (
-                <tr key={step} className="border-t border-border">
-                  <td className="p-2 font-medium">{step}</td>
-                  <td className="p-2 text-[#551d00]">{action}</td>
-                  <td className="p-2 text-[#5d5d5d]">{where}</td>
-                </tr>
+                <TableRow key={step}>
+                  <TableCell className="font-medium">{step}</TableCell>
+                  <TableCell className="text-ink">{action}</TableCell>
+                  <TableCell className="text-ink-soft">{where}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </section>
     </div>
@@ -113,15 +127,15 @@ function MetricsComparison({ metrics }: { metrics: RagEvalMetric[] }) {
         const improved = delta > 0;
         return (
           <div key={m.id} className="rounded-md border border-border bg-white p-3">
-            <p className="text-[12px] font-medium text-[#551d00]">{m.name}</p>
+            <p className="text-[12px] font-medium text-ink">{m.name}</p>
             <div className="mt-2 flex items-end gap-3">
               <div>
-                <p className="text-[10px] text-[#a1a1aa]">Before tuning</p>
+                <p className="text-[10px] text-ink-faint">Before tuning</p>
                 <p className="text-[18px] font-semibold tabular-nums">{m.baseline.toFixed(2)}</p>
               </div>
               <div>
-                <p className="text-[10px] text-[#a1a1aa]">After tuning</p>
-                <p className="text-[18px] font-semibold tabular-nums text-[#ff5001]">
+                <p className="text-[10px] text-ink-faint">After tuning</p>
+                <p className="text-[18px] font-semibold tabular-nums text-primary">
                   {m.fineTuned.toFixed(2)}
                 </p>
               </div>
@@ -129,7 +143,7 @@ function MetricsComparison({ metrics }: { metrics: RagEvalMetric[] }) {
                 <span
                   className={cn(
                     "mb-1 text-[11px] font-medium",
-                    improved ? "text-[#34c759]" : "text-[#dc2626]"
+                    improved ? "text-success-bright" : "text-danger"
                   )}
                 >
                   {improved ? "+" : ""}
@@ -138,7 +152,7 @@ function MetricsComparison({ metrics }: { metrics: RagEvalMetric[] }) {
               )}
             </div>
             <Progress value={m.fineTuned * 100} className="mt-2 h-1.5" />
-            <p className="mt-1.5 text-[11px] text-[#5d5d5d]">{m.description}</p>
+            <p className="mt-1.5 text-[11px] text-ink-soft">{m.description}</p>
           </div>
         );
       })}

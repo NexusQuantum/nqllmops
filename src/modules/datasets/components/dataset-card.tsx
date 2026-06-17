@@ -27,23 +27,23 @@ export function DatasetCard({
   onArchive,
 }: DatasetCardProps) {
   return (
-    <Card className="flex flex-col overflow-hidden border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] hover:border-[#ff5001]/20 hover:shadow-[0_4px_12px_rgba(255,80,1,0.08)]">
+    <Card className="flex flex-col overflow-hidden border-hairline bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] hover:border-primary/20 hover:shadow-[0_4px_12px_rgba(255,80,1,0.08)]">
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <DatasetStatusBadge status={dataset.validationStatus} />
-          <span className="text-[11px] tabular-nums text-[#a1a1aa]">{dataset.currentVersion}</span>
+          <span className="text-[11px] tabular-nums text-ink-faint">{dataset.currentVersion}</span>
         </div>
 
         <div className="min-w-0 space-y-1">
-          <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-[#ff5001]">
+          <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-primary">
             {dataset.name}
           </h3>
-          <p className="text-[12px] text-[#5d5d5d]">
+          <p className="text-[12px] text-ink-soft">
             {dataset.datasetType} · {sourceLabel(dataset.source)} · {dataset.currentVersion}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-[13px] text-[#551d00] sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 text-[13px] text-ink sm:grid-cols-3">
           <Stat label="Rows" value={formatNumber(dataset.totalRows)} />
           <Stat label="Valid Rows" value={formatNumber(dataset.validRows)} />
           <Stat
@@ -53,15 +53,15 @@ export function DatasetCard({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#5d5d5d]">
+        <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-soft">
           <span>
-            Status: <strong className="font-medium text-[#551d00]">{dataset.validationStatus}</strong>
+            Status: <strong className="font-medium text-ink">{dataset.validationStatus}</strong>
           </span>
           <span>·</span>
           <span>Used by: {dataset.usageCount} workflows</span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-[11px] text-[#a1a1aa]">
+        <div className="flex items-center gap-1.5 text-[11px] text-ink-faint">
           <User className="size-3 shrink-0" />
           <span>{dataset.owner}</span>
           <span>·</span>
@@ -73,7 +73,7 @@ export function DatasetCard({
             {dataset.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag}
-                className="rounded-full bg-[#fff0e8]/80 px-2 py-0.5 text-[11px] font-medium text-[#c2410c]"
+                className="rounded-full bg-primary-soft/80 px-2 py-0.5 text-[11px] font-medium text-primary-strong"
               >
                 {tag}
               </span>
@@ -83,7 +83,7 @@ export function DatasetCard({
       </div>
 
       <footer
-        className="flex flex-wrap gap-2 border-t border-[#f0f0f0] bg-[#fafafa]/80 p-3"
+        className="flex flex-wrap gap-2 border-t border-surface-3 bg-surface/80 p-3"
         onClick={(e) => e.stopPropagation()}
       >
         <Button type="button" size="sm" variant="outline" className="h-8" onClick={onView}>
@@ -114,8 +114,8 @@ function Stat({
 }) {
   return (
     <div>
-      <p className="text-[10px] font-medium tracking-wide text-[#a1a1aa] uppercase">{label}</p>
-      <p className={cn("mt-0.5 font-semibold tabular-nums", warn ? "text-[#dc2626]" : "text-[#ff5001]")}>
+      <p className="text-[10px] font-medium tracking-wide text-ink-faint uppercase">{label}</p>
+      <p className={cn("mt-0.5 font-semibold tabular-nums", warn ? "text-danger" : "text-primary")}>
         {value}
       </p>
     </div>

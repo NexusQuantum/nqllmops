@@ -1,10 +1,25 @@
 "use client";
 
-import { FileUp, X } from "lucide-react";
+import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { selectClassName } from "@/modules/datasets/constants/dataset-ui";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import type { Dataset } from "@/modules/datasets/types";
 import { cn } from "@/lib/utils";
 
@@ -47,62 +62,56 @@ export function UploadDocumentSheet({
   };
 
   return (
-    <>
-      <button
-        type="button"
-        className="fixed inset-0 z-40 bg-black/30"
-        aria-label="Close upload panel"
-        onClick={onClose}
-      />
-      <aside
-        className="fixed top-0 right-0 z-50 flex h-full w-full max-w-md flex-col border-l border-border bg-white shadow-xl"
-        role="dialog"
-        aria-labelledby="upload-documents-title"
-      >
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <div>
-            <h2 id="upload-documents-title" className="text-lg font-semibold text-[#ff5001]">
-              Upload documents
-            </h2>
-            <p className="mt-0.5 text-[13px] text-[#5d5d5d]">
-              Add source files to a knowledge base for search and Q&amp;A.
-            </p>
-          </div>
-          <Button type="button" variant="ghost" size="icon" onClick={onClose}>
-            <X className="size-4" />
-          </Button>
-        </div>
+    <Sheet
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+        <SheetHeader className="border-b border-border px-5 py-4">
+          <SheetTitle className="text-primary">Upload documents</SheetTitle>
+          <SheetDescription>
+            Add source files to a knowledge base for search and Q&amp;A.
+          </SheetDescription>
+        </SheetHeader>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           <label className="block space-y-1.5">
-            <span className="text-[12px] font-medium text-[#5d5d5d]">Knowledge base</span>
-            <select
-              value={kbId}
-              onChange={(e) => setKbId(e.target.value)}
-              className={selectClassName}
-              disabled={knowledgeBases.length === 0}
-            >
-              {knowledgeBases.length === 0 ? (
-                <option value="">No knowledge bases yet</option>
-              ) : (
-                knowledgeBases.map((kb) => (
-                  <option key={kb.id} value={kb.id}>
-                    {kb.name}
-                  </option>
-                ))
-              )}
-            </select>
+            <span className="text-[12px] font-medium text-ink-soft">Knowledge base</span>
+            {knowledgeBases.length === 0 ? (
+              <p className="rounded-md border border-dashed border-border bg-surface px-3 py-2 text-[13px] text-ink-soft">
+                No knowledge bases yet.
+              </p>
+            ) : (
+              <Select
+                items={knowledgeBases.map((kb) => ({ value: kb.id, label: kb.name }))}
+                value={kbId}
+                onValueChange={(next) => next && setKbId(next)}
+              >
+                <SelectTrigger aria-label="Knowledge base" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {knowledgeBases.map((kb) => (
+                    <SelectItem key={kb.id} value={kb.id}>
+                      {kb.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </label>
 
           <div
             className={cn(
-              "rounded-lg border-2 border-dashed border-[#e2e8f0] bg-[#fafafa] px-6 py-10 text-center",
-              "hover:border-[#ff5001]/40"
+              "rounded-lg border-2 border-dashed border-hairline bg-surface px-6 py-10 text-center",
+              "hover:border-primary/40"
             )}
           >
-            <FileUp className="mx-auto size-8 text-[#ff5001]/70" />
-            <p className="mt-3 text-[14px] font-medium text-[#551d00]">Drop files here</p>
-            <p className="mt-1 text-[12px] text-[#5d5d5d]">PDF, Markdown, TXT, DOCX, HTML</p>
+            <FileUp className="mx-auto size-8 text-primary/70" />
+            <p className="mt-3 text-[14px] font-medium text-ink">Drop files here</p>
+            <p className="mt-1 text-[12px] text-ink-soft">PDF, Markdown, TXT, DOCX, HTML</p>
             <input
               ref={inputRef}
               type="file"
@@ -129,13 +138,11 @@ export function UploadDocumentSheet({
                   key={`${file.name}-${file.size}`}
                   className="flex items-center justify-between gap-2 text-[13px]"
                 >
-                  <span className="truncate text-[#551d00]">{file.name}</span>
+                  <span className="truncate text-ink">{file.name}</span>
                   <button
                     type="button"
-                    className="shrink-0 text-[12px] text-[#dc2626] hover:underline"
-                    onClick={() =>
-                      setFiles((prev) => prev.filter((f) => f !== file))
-                    }
+                    className="shrink-0 text-[12px] text-danger hover:underline"
+                    onClick={() => setFiles((prev) => prev.filter((f) => f !== file))}
                   >
                     Remove
                   </button>
@@ -144,18 +151,16 @@ export function UploadDocumentSheet({
             </ul>
           ) : null}
 
-          <label className="flex items-center gap-2 text-[13px] text-[#551d00]">
-            <input
-              type="checkbox"
+          <label className="flex items-center gap-2 text-[13px] text-ink">
+            <Checkbox
               checked={indexAfterUpload}
-              onChange={(e) => setIndexAfterUpload(e.target.checked)}
-              className="accent-[#ff5001]"
+              onCheckedChange={(checked) => setIndexAfterUpload(checked === true)}
             />
             Index documents after upload
           </label>
         </div>
 
-        <div className="flex gap-2 border-t border-border px-5 py-4">
+        <SheetFooter className="flex-row gap-2 border-t border-border px-5 py-4">
           <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
             Cancel
           </Button>
@@ -167,8 +172,8 @@ export function UploadDocumentSheet({
           >
             {uploading ? "Uploading…" : `Upload ${files.length || ""} file${files.length === 1 ? "" : "s"}`}
           </Button>
-        </div>
-      </aside>
-    </>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

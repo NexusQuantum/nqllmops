@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { NotebookPen, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { BreadcrumbNav } from "@/components/ui/breadcrumb";
@@ -37,13 +38,13 @@ const TASK_STATUS_ORDER = [
 ] as const;
 
 const statusBarColors: Record<string, string> = {
-  Draft: "bg-[#a1a1aa]",
-  Queued: "bg-[#93c5fd]",
-  Running: "bg-[#f59e0b]",
-  Paused: "bg-[#c4b5fd]",
-  Completed: "bg-[#22c55e]",
-  Failed: "bg-[#ef4444]",
-  Cancelled: "bg-[#71717a]",
+  Draft: "bg-ink-faint",
+  Queued: "bg-info-light",
+  Running: "bg-warning-solid",
+  Paused: "bg-purple-light",
+  Completed: "bg-success-solid",
+  Failed: "bg-danger-solid",
+  Cancelled: "bg-ink-faint-strong",
   Retrying: "bg-[#fb923c]",
 };
 
@@ -106,10 +107,10 @@ export function ExperimentDetailView({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <ExperimentStatusBadge status={effectiveStatus} />
-              <h1 className="text-lg font-semibold leading-tight text-[#ff5001]">{experiment.name}</h1>
+              <h1 className="text-lg font-semibold leading-tight text-primary">{experiment.name}</h1>
             </div>
             {experiment.description ? (
-              <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-[#5d5d5d]">{experiment.description}</p>
+              <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-ink-soft">{experiment.description}</p>
             ) : null}
           </div>
           <ExperimentDetailToolbar
@@ -128,7 +129,7 @@ export function ExperimentDetailView({
 
       <section
         aria-label="Experiment summary"
-        className="rounded-lg border border-[#e8e8e8] bg-[#fafafa] p-3"
+        className="rounded-lg border border-[#e8e8e8] bg-surface p-3"
       >
         <div className="grid gap-3 xl:grid-cols-12">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px] xl:col-span-5">
@@ -142,12 +143,12 @@ export function ExperimentDetailView({
             <Meta label="Updated" value={formatDateTime(experiment.updatedAt)} />
             {experiment.tags.length > 0 ? (
               <div className="col-span-2">
-                <dt className="font-medium text-[#a1a1aa]">Tags</dt>
+                <dt className="font-medium text-ink-faint">Tags</dt>
                 <dd className="mt-1 flex flex-wrap gap-1">
                   {experiment.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-medium text-[#c2410c]"
+                      className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-medium text-primary-strong"
                     >
                       {tag}
                     </span>
@@ -155,16 +156,27 @@ export function ExperimentDetailView({
                 </dd>
               </div>
             ) : null}
-            {experiment.notes ? (
-              <div className="col-span-2">
-                <dt className="font-medium text-[#a1a1aa]">Notes</dt>
-                <dd className="mt-0.5 line-clamp-2 text-[#551d00]">{experiment.notes}</dd>
-              </div>
-            ) : null}
+            <div className="col-span-2">
+              <dt className="font-medium text-ink-faint">Notes</dt>
+              <dd className="mt-0.5 line-clamp-2 text-ink">
+                {experiment.notes ? (
+                  experiment.notes
+                ) : (
+                  <span className="text-ink-faint italic">No notes yet</span>
+                )}
+              </dd>
+              <Link
+                href={`/notes/${experiment.id}`}
+                className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:underline"
+              >
+                <NotebookPen className="size-3.5" />
+                {experiment.notes ? "Open notes" : "Add notes"}
+              </Link>
+            </div>
           </dl>
 
           <div className="space-y-2 xl:col-span-4">
-            <p className="text-[11px] font-medium tracking-wide text-[#a1a1aa] uppercase">Performance</p>
+            <p className="text-[11px] font-medium tracking-wide text-ink-faint uppercase">Performance</p>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 xl:grid-cols-3">
               <Kpi label="Tasks" value={stats.totalTasks} />
               <Kpi label="Running" value={stats.runningTasks} accent={stats.runningTasks > 0} />
@@ -177,23 +189,23 @@ export function ExperimentDetailView({
               />
             </div>
             <div>
-              <div className="mb-1 flex justify-between text-[11px] text-[#5d5d5d]">
+              <div className="mb-1 flex justify-between text-[11px] text-ink-soft">
                 <span>Overall progress</span>
-                <span className="font-medium tabular-nums text-[#551d00]">{stats.overallProgress}%</span>
+                <span className="font-medium tabular-nums text-ink">{stats.overallProgress}%</span>
               </div>
               <Progress value={stats.overallProgress} className="h-1.5" />
-              <p className="mt-1 text-[11px] text-[#a1a1aa]">
+              <p className="mt-1 text-[11px] text-ink-faint">
                 Avg duration {formatDuration(stats.averageDurationMs)}
               </p>
             </div>
           </div>
 
           <div className="xl:col-span-3">
-            <p className="mb-1.5 text-[11px] font-medium tracking-wide text-[#a1a1aa] uppercase">
+            <p className="mb-1.5 text-[11px] font-medium tracking-wide text-ink-faint uppercase">
               Task distribution
             </p>
             {relatedTasks.length === 0 ? (
-              <p className="text-[12px] text-[#5d5d5d]">No tasks yet.</p>
+              <p className="text-[12px] text-ink-soft">No tasks yet.</p>
             ) : (
               <>
                 <div className="flex h-2 overflow-hidden rounded-full bg-[#ebebeb]">
@@ -208,10 +220,10 @@ export function ExperimentDetailView({
                 </div>
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                   {activeStatuses.map((status) => (
-                    <span key={status} className="inline-flex items-center gap-1 text-[11px] text-[#5d5d5d]">
+                    <span key={status} className="inline-flex items-center gap-1 text-[11px] text-ink-soft">
                       <span className={cn("size-1.5 rounded-full", statusBarColors[status])} />
                       {status}
-                      <span className="font-semibold tabular-nums text-[#ff5001]">{statusCounts[status]}</span>
+                      <span className="font-semibold tabular-nums text-primary">{statusCounts[status]}</span>
                     </span>
                   ))}
                 </div>
@@ -223,15 +235,15 @@ export function ExperimentDetailView({
 
       <section aria-label="Related tasks" className="min-h-0">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-[#ff5001]">
+          <h2 className="text-base font-semibold text-primary">
             Related tasks
-            <span className="ml-2 text-[13px] font-normal tabular-nums text-[#5d5d5d]">({stats.totalTasks})</span>
+            <span className="ml-2 text-[13px] font-normal tabular-nums text-ink-soft">({stats.totalTasks})</span>
           </h2>
         </div>
         {relatedTasks.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border px-4 py-6 text-center">
-            <p className="text-[14px] font-medium text-[#ff5001]">No tasks in this experiment yet</p>
-            <p className="mt-1 text-[13px] text-[#5d5d5d]">
+            <p className="text-[14px] font-medium text-primary">No tasks in this experiment yet</p>
+            <p className="mt-1 text-[13px] text-ink-soft">
               Create a task to start fine-tuning, evaluation, or inference for this experiment.
             </p>
             <Button type="button" size="sm" className="mt-3" onClick={() => openCreateTask(experiment.id)}>
@@ -261,6 +273,7 @@ export function ExperimentDetailView({
       />
 
       <CreateTaskSheet
+        key={isCreateTaskOpen ? "create-task-open" : "create-task-closed"}
         open={isCreateTaskOpen}
         experiments={experiments}
         defaultExperimentId={createTaskPresetExperimentId ?? experiment.id}
@@ -296,15 +309,15 @@ function Meta({
   if (className?.includes("col-span")) {
     return (
       <div className={className}>
-        <dt className="font-medium text-[#a1a1aa]">{label}</dt>
-        <dd className="mt-0.5 text-[#551d00]">{value || "—"}</dd>
+        <dt className="font-medium text-ink-faint">{label}</dt>
+        <dd className="mt-0.5 text-ink">{value || "—"}</dd>
       </div>
     );
   }
   return (
     <>
-      <dt className="font-medium text-[#a1a1aa]">{label}</dt>
-      <dd className="truncate text-[#551d00]">{value || "—"}</dd>
+      <dt className="font-medium text-ink-faint">{label}</dt>
+      <dd className="truncate text-ink">{value || "—"}</dd>
     </>
   );
 }
@@ -322,11 +335,11 @@ function Kpi({
 }) {
   return (
     <div className="rounded-md bg-white px-2 py-1.5 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <p className="text-[10px] text-[#a1a1aa]">{label}</p>
+      <p className="text-[10px] text-ink-faint">{label}</p>
       <p
         className={cn(
           "text-[14px] font-semibold tabular-nums leading-tight",
-          warn ? "text-[#dc2626]" : accent ? "text-[#b45309]" : "text-[#ff5001]"
+          warn ? "text-danger" : accent ? "text-warning" : "text-primary"
         )}
       >
         {value}

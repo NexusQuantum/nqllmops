@@ -31,12 +31,12 @@ export function ExperimentSummaryCards({
   const totalRelatedTasks = tasks.length;
 
   const cards = [
-    { label: "Total Experiments", value: String(totalExperiments), icon: Layers, tint: "bg-[#fff0e8] text-[#ff5001]" },
-    { label: "Active", value: String(activeExperiments), icon: FlaskConical, tint: "bg-[#eff6ff] text-[#2563eb]" },
-    { label: "Running", value: String(runningExperiments), icon: PlayCircle, tint: "bg-[#fff7e6] text-[#b45309]" },
-    { label: "Completed", value: String(completedExperiments), icon: CheckCircle2, tint: "bg-[#ecfdf3] text-[#15803d]" },
-    { label: "Failed", value: String(failedExperiments), icon: XCircle, tint: "bg-[#fef2f2] text-[#dc2626]" },
-    { label: "Related Tasks", value: String(totalRelatedTasks), icon: ListTodo, tint: "bg-[#f5f3ff] text-[#7c3aed]" },
+    { label: "Total Experiments", value: String(totalExperiments), icon: Layers, tint: "bg-primary-soft text-primary" },
+    { label: "Active", value: String(activeExperiments), icon: FlaskConical, tint: "bg-info-soft text-info" },
+    { label: "Running", value: String(runningExperiments), icon: PlayCircle, tint: "bg-warning-soft text-warning" },
+    { label: "Completed", value: String(completedExperiments), icon: CheckCircle2, tint: "bg-success-soft text-success" },
+    { label: "Failed", value: String(failedExperiments), icon: XCircle, tint: "bg-danger-soft text-danger" },
+    { label: "Related Tasks", value: String(totalRelatedTasks), icon: ListTodo, tint: "bg-purple-soft text-purple" },
   ];
 
   return (
@@ -45,14 +45,14 @@ export function ExperimentSummaryCards({
         <Card key={card.label} className="shadow-[0_1px_2px_rgba(0,0,0,0.1)]">
           <CardHeader className="pb-1">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-[13px] font-medium text-[#5d5d5d]">{card.label}</CardTitle>
+              <CardTitle className="text-[13px] font-medium text-ink-soft">{card.label}</CardTitle>
               <div className={cn("rounded p-1", card.tint)}>
                 <card.icon className="size-4" aria-hidden />
               </div>
             </div>
           </CardHeader>
           <CardContent className="pt-0">
-            <p className={cn("text-[#ff5001]", experimentUi.metric)}>{card.value}</p>
+            <p className={cn("text-primary", experimentUi.metric)}>{card.value}</p>
           </CardContent>
         </Card>
       ))}

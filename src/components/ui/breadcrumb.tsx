@@ -30,7 +30,7 @@ function BreadcrumbLink({
     <button
       type="button"
       className={cn(
-        "truncate font-medium text-[#ff5001] transition-colors hover:text-[#e64800] hover:underline",
+        "truncate font-medium text-primary transition-colors hover:text-[#e64800] hover:underline",
         className
       )}
       {...props}
@@ -42,7 +42,7 @@ function BreadcrumbPage({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       aria-current="page"
-      className={cn("truncate font-semibold text-[#551d00]", className)}
+      className={cn("truncate font-semibold text-ink", className)}
       {...props}
     />
   );
@@ -51,14 +51,14 @@ function BreadcrumbPage({ className, ...props }: ComponentProps<"span">) {
 function BreadcrumbSeparator({ children, className, ...props }: ComponentProps<"li">) {
   return (
     <li role="presentation" aria-hidden className={cn("flex items-center", className)} {...props}>
-      {children ?? <ChevronRight className="size-3.5 shrink-0 text-[#a1a1aa]" />}
+      {children ?? <ChevronRight className="size-3.5 shrink-0 text-ink-faint" />}
     </li>
   );
 }
 
 function BreadcrumbEllipsis({ className, ...props }: ComponentProps<"span">) {
   return (
-    <span className={cn("flex size-5 items-center justify-center text-[#a1a1aa]", className)} {...props}>
+    <span className={cn("flex size-5 items-center justify-center text-ink-faint", className)} {...props}>
       …
     </span>
   );
@@ -99,7 +99,7 @@ export function BreadcrumbNav({ items, className }: BreadcrumbNavProps) {
                     {item.label}
                   </BreadcrumbLink>
                 ) : (
-                  <span className="truncate text-[#5d5d5d]">{item.label}</span>
+                  <span className="truncate text-ink-soft">{item.label}</span>
                 )}
               </BreadcrumbItem>
             </Fragment>

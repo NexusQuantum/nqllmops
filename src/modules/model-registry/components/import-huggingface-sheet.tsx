@@ -10,7 +10,6 @@ import {
   Loader2,
   Search,
   ShieldAlert,
-  X,
   XCircle,
 } from "lucide-react";
 import { useEffect } from "react";
@@ -18,24 +17,34 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { ModelAccessBadge } from "@/modules/model-registry/components/model-badges";
 import {
   fieldClassName,
   IMPORT_STEPS,
-  IMPORT_VALIDATION_CHECKS,
   modelRegistryUi,
   panelClassName,
-  selectClassName,
 } from "@/modules/model-registry/constants/model-registry-ui";
 import { formatDateTime, formatNumber } from "@/modules/model-registry/lib/utils";
 import type { ImportErrorType, TokenStatus } from "@/modules/model-registry/types";
 import {
-  IMPORT_MODES,
   INITIAL_STATUSES,
   MODEL_OWNERS,
   SERVING_ENGINES,
   TARGET_REGISTRIES,
-  TARGET_STORAGES,
 } from "@/modules/model-registry/types";
 import { cn } from "@/lib/utils";
 
@@ -168,25 +177,26 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
   };
 
   const tokenStatusColor: Record<TokenStatus, string> = {
-    "Not Connected": "text-[#a1a1aa]",
-    Valid: "text-[#15803d]",
-    Invalid: "text-[#dc2626]",
-    Expired: "text-[#b45309]",
+    "Not Connected": "text-ink-faint",
+    Valid: "text-success",
+    Invalid: "text-danger",
+    Expired: "text-warning",
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/40" onClick={handleClose} aria-hidden />
-      <aside className="relative flex h-full w-full max-w-2xl flex-col bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div>
-            <h2 className={cn("text-[#ff5001]", modelRegistryUi.section)}>Import from Hugging Face</h2>
-            <p className="text-[12px] text-[#5d5d5d]">Step {importStep + 1} of {IMPORT_STEPS.length}: {IMPORT_STEPS[importStep]}</p>
-          </div>
-          <button type="button" onClick={handleClose} disabled={isImporting} className="text-[#a1a1aa] hover:text-[#551d00] disabled:opacity-50" aria-label="Close">
-            <X className="size-5" />
-          </button>
-        </div>
+    <Sheet
+      open
+      onOpenChange={(next) => {
+        if (!next) handleClose();
+      }}
+    >
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
+        <SheetHeader className="border-b border-border px-4 py-3">
+          <SheetTitle className="text-primary">Import from Hugging Face</SheetTitle>
+          <SheetDescription>
+            Step {importStep + 1} of {IMPORT_STEPS.length}: {IMPORT_STEPS[importStep]}
+          </SheetDescription>
+        </SheetHeader>
 
         <div className="border-b border-border px-4 py-3">
           <div className="flex gap-1">
@@ -195,7 +205,7 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
                 key={step}
                 className={cn(
                   "h-1 flex-1 rounded-full transition-colors",
-                  i <= importStep ? "bg-[#ff5001]" : "bg-[#e5e7eb]"
+                  i <= importStep ? "bg-primary" : "bg-hairline-2"
                 )}
               />
             ))}
@@ -205,7 +215,7 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
         <div className="flex-1 overflow-y-auto p-4">
           {importStep === 0 ? (
             <div className="space-y-4">
-              <p className="text-[14px] text-[#5d5d5d]">
+              <p className="text-[14px] text-ink-soft">
                 Connect your Hugging Face account. For public models, token is optional. For private or gated models, a valid token is required.
               </p>
               <label className="block space-y-1.5">
@@ -226,7 +236,7 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
                   Token status: {tokenStatus}
                 </span>
               </div>
-              <div className={cn(panelClassName, "p-3 text-[13px] text-[#5d5d5d]")}>
+              <div className={cn(panelClassName, "p-3 text-[13px] text-ink-soft")}>
                 <p><strong>Demo tokens:</strong></p>
                 <p className="mt-1">Valid: <code className="text-[12px]">hf_valid_token_demo</code> or any <code className="text-[12px]">hf_*</code> prefix</p>
                 <p>Invalid: contains &quot;invalid&quot; or &quot;bad-token&quot;</p>
@@ -268,9 +278,9 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
                   <div key={entry.repoId} className={cn(panelClassName, "p-4")}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-semibold text-[#ff5001]">{entry.modelName}</h3>
-                        <p className="text-[12px] text-[#5d5d5d]">{entry.repoId}</p>
-                        <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-[#5d5d5d]">
+                        <h3 className="font-semibold text-primary">{entry.modelName}</h3>
+                        <p className="text-[12px] text-ink-soft">{entry.repoId}</p>
+                        <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-ink-soft">
                           <span>{entry.author}</span>
                           <span>·</span>
                           <span>{entry.task}</span>
@@ -278,7 +288,7 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
                           <span>{entry.library}</span>
                           <ModelAccessBadge access={entry.accessType} />
                         </div>
-                        <div className="mt-2 flex flex-wrap gap-3 text-[12px] text-[#5d5d5d]">
+                        <div className="mt-2 flex flex-wrap gap-3 text-[12px] text-ink-soft">
                           <span>License: {entry.license}</span>
                           <span>{formatNumber(entry.downloads)} downloads</span>
                           <span>{formatNumber(entry.likes)} likes</span>
@@ -286,7 +296,7 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
                         </div>
                         <div className="mt-2 flex flex-wrap gap-1">
                           {entry.tags.map((tag) => (
-                            <span key={tag} className="rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-medium text-[#c2410c]">{tag}</span>
+                            <span key={tag} className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-medium text-primary-strong">{tag}</span>
                           ))}
                         </div>
                       </div>
@@ -331,51 +341,37 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
           {importStep === 3 && selectedCatalogEntry ? (
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                <ConfigField label="Import Mode">
-                  <select value={importConfig.importMode} onChange={(e) => setImportConfig((c) => ({ ...c, importMode: e.target.value as typeof importConfig.importMode }))} className={selectClassName}>
-                    {IMPORT_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
-                  </select>
-                </ConfigField>
                 <ConfigField label="Target Registry">
-                  <select value={importConfig.targetRegistry} onChange={(e) => setImportConfig((c) => ({ ...c, targetRegistry: e.target.value as typeof importConfig.targetRegistry }))} className={selectClassName}>
-                    {TARGET_REGISTRIES.map((r) => <option key={r} value={r}>{r}</option>)}
-                  </select>
-                </ConfigField>
-                <ConfigField label="Target Storage">
-                  <select value={importConfig.targetStorage} onChange={(e) => setImportConfig((c) => ({ ...c, targetStorage: e.target.value as typeof importConfig.targetStorage }))} className={selectClassName}>
-                    {TARGET_STORAGES.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  <ConfigSelect
+                    value={importConfig.targetRegistry}
+                    onChange={(v) => setImportConfig((c) => ({ ...c, targetRegistry: v as typeof importConfig.targetRegistry }))}
+                    options={TARGET_REGISTRIES}
+                  />
                 </ConfigField>
                 <ConfigField label="Revision">
                   <Input value={importConfig.revision} onChange={(e) => setImportConfig((c) => ({ ...c, revision: e.target.value }))} placeholder="main" className={fieldClassName} />
                 </ConfigField>
                 <ConfigField label="Serving Engine">
-                  <select value={importConfig.servingEngine} onChange={(e) => setImportConfig((c) => ({ ...c, servingEngine: e.target.value as typeof importConfig.servingEngine }))} className={selectClassName}>
-                    {SERVING_ENGINES.map((e) => <option key={e} value={e}>{e}</option>)}
-                  </select>
+                  <ConfigSelect
+                    value={importConfig.servingEngine}
+                    onChange={(v) => setImportConfig((c) => ({ ...c, servingEngine: v as typeof importConfig.servingEngine }))}
+                    options={SERVING_ENGINES}
+                  />
                 </ConfigField>
                 <ConfigField label="Model Owner">
-                  <select value={importConfig.modelOwner} onChange={(e) => setImportConfig((c) => ({ ...c, modelOwner: e.target.value as typeof importConfig.modelOwner }))} className={selectClassName}>
-                    {MODEL_OWNERS.map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
+                  <ConfigSelect
+                    value={importConfig.modelOwner}
+                    onChange={(v) => setImportConfig((c) => ({ ...c, modelOwner: v as typeof importConfig.modelOwner }))}
+                    options={MODEL_OWNERS}
+                  />
                 </ConfigField>
                 <ConfigField label="Initial Status">
-                  <select value={importConfig.initialStatus} onChange={(e) => setImportConfig((c) => ({ ...c, initialStatus: e.target.value as typeof importConfig.initialStatus }))} className={selectClassName}>
-                    {INITIAL_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  <ConfigSelect
+                    value={importConfig.initialStatus}
+                    onChange={(v) => setImportConfig((c) => ({ ...c, initialStatus: v as typeof importConfig.initialStatus }))}
+                    options={INITIAL_STATUSES}
+                  />
                 </ConfigField>
-              </div>
-
-              <div className={cn(panelClassName, "p-4")}>
-                <h4 className="text-[13px] font-semibold text-[#551d00]">Pre-import validation checklist</h4>
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {IMPORT_VALIDATION_CHECKS.map((check) => (
-                    <li key={check} className="flex items-center gap-2 text-[13px] text-[#5d5d5d]">
-                      <CheckCircle2 className="size-4 text-[#22c55e]" />
-                      {check}
-                    </li>
-                  ))}
-                </ul>
               </div>
             </div>
           ) : null}
@@ -395,18 +391,18 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
                 <>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-[13px]">
-                      <span className="font-medium text-[#551d00]">{importCurrentStep || "Starting import..."}</span>
-                      <span className="tabular-nums text-[#5d5d5d]">{importProgress}%</span>
+                      <span className="font-medium text-ink">{importCurrentStep || "Starting import..."}</span>
+                      <span className="tabular-nums text-ink-soft">{importProgress}%</span>
                     </div>
                     <Progress value={importProgress} />
                   </div>
                   {isImporting ? (
-                    <div className="flex items-center gap-2 text-[13px] text-[#5d5d5d]">
-                      <Loader2 className="size-4 animate-spin text-[#ff5001]" />
+                    <div className="flex items-center gap-2 text-[13px] text-ink-soft">
+                      <Loader2 className="size-4 animate-spin text-primary" />
                       Import in progress...
                     </div>
                   ) : importProgress === 100 ? (
-                    <div className="flex items-center gap-2 rounded-lg bg-[#ecfdf3] p-4 text-[13px] text-[#15803d]">
+                    <div className="flex items-center gap-2 rounded-lg bg-success-soft p-4 text-[13px] text-success">
                       <CheckCircle2 className="size-5" />
                       Import completed successfully.
                     </div>
@@ -453,15 +449,15 @@ export function ImportHuggingFaceSheet(props: ImportHuggingFaceSheetProps) {
             ) : null}
           </div>
         </div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
 function PreviewSection({ entry }: { entry: import("@/modules/model-registry/types").HuggingFaceCatalogEntry }) {
   return (
     <div className={cn(panelClassName, "space-y-3 p-4")}>
-      <h3 className="font-semibold text-[#ff5001]">{entry.modelName}</h3>
+      <h3 className="font-semibold text-primary">{entry.modelName}</h3>
       <dl className="grid gap-2 text-[13px] sm:grid-cols-2">
         <Meta label="Repo ID" value={entry.repoId} />
         <Meta label="Author" value={entry.author} />
@@ -475,20 +471,20 @@ function PreviewSection({ entry }: { entry: import("@/modules/model-registry/typ
         <Meta label="Total Model Size" value={entry.totalModelSize} />
       </dl>
       <div>
-        <p className="text-[12px] font-medium text-[#5d5d5d]">Tags</p>
+        <p className="text-[12px] font-medium text-ink-soft">Tags</p>
         <div className="mt-1 flex flex-wrap gap-1">
           {entry.tags.map((tag) => (
-            <span key={tag} className="rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-medium text-[#c2410c]">{tag}</span>
+            <span key={tag} className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-medium text-primary-strong">{tag}</span>
           ))}
         </div>
       </div>
       <div>
-        <p className="text-[12px] font-medium text-[#5d5d5d]">Files Summary</p>
-        <ul className="mt-1 space-y-1 text-[12px] text-[#551d00]">
+        <p className="text-[12px] font-medium text-ink-soft">Files Summary</p>
+        <ul className="mt-1 space-y-1 text-[12px] text-ink">
           {entry.files.map((f) => (
             <li key={f.name} className="flex justify-between">
               <span>{f.name}{f.required ? " *" : ""}</span>
-              <span className="text-[#5d5d5d]">{f.size}</span>
+              <span className="text-ink-soft">{f.size}</span>
             </li>
           ))}
         </ul>
@@ -497,7 +493,7 @@ function PreviewSection({ entry }: { entry: import("@/modules/model-registry/typ
         href={`https://huggingface.co/${entry.repoId}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-[13px] text-[#ff5001] hover:underline"
+        className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
       >
         View on Hugging Face
         <ExternalLink className="size-3.5" />
@@ -509,8 +505,8 @@ function PreviewSection({ entry }: { entry: import("@/modules/model-registry/typ
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11px] font-medium text-[#a1a1aa]">{label}</dt>
-      <dd className="text-[#551d00]">{value}</dd>
+      <dt className="text-[11px] font-medium text-ink-faint">{label}</dt>
+      <dd className="text-ink">{value}</dd>
     </div>
   );
 }
@@ -524,6 +520,31 @@ function ConfigField({ label, children }: { label: string; children: React.React
   );
 }
 
+function ConfigSelect({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly string[];
+}) {
+  return (
+    <Select value={value} onValueChange={(next) => next != null && onChange(next)}>
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((opt) => (
+          <SelectItem key={opt} value={opt}>
+            {opt}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 function WarningBanner({
   icon: Icon,
   title,
@@ -534,11 +555,11 @@ function WarningBanner({
   message: string;
 }) {
   return (
-    <div className="flex gap-3 rounded-lg border border-[#fde68a] bg-[#fef3c7] p-3">
-      <Icon className="mt-0.5 size-5 shrink-0 text-[#b45309]" />
+    <div className="flex gap-3 rounded-lg border border-warning-border bg-warning-soft-2 p-3">
+      <Icon className="mt-0.5 size-5 shrink-0 text-warning" />
       <div>
-        <p className="text-[13px] font-semibold text-[#92400e]">{title}</p>
-        <p className="text-[12px] text-[#78350f]">{message}</p>
+        <p className="text-[13px] font-semibold text-warning-strong">{title}</p>
+        <p className="text-[12px] text-warning-strong-2">{message}</p>
       </div>
     </div>
   );
@@ -556,13 +577,13 @@ function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] p-4">
+    <div className="rounded-lg border border-danger-border bg-danger-soft p-4">
       <div className="flex gap-3">
-        <XCircle className="size-5 shrink-0 text-[#dc2626]" />
+        <XCircle className="size-5 shrink-0 text-danger" />
         <div>
-          <p className="font-semibold text-[#991b1b]">{title}</p>
-          <p className="mt-1 text-[13px] text-[#7f1d1d]">{explanation}</p>
-          <p className="mt-2 text-[12px] text-[#991b1b]">Suggested action: {action}</p>
+          <p className="font-semibold text-danger-strong">{title}</p>
+          <p className="mt-1 text-[13px] text-danger-strong-2">{explanation}</p>
+          <p className="mt-2 text-[12px] text-danger-strong">Suggested action: {action}</p>
           {onRetry ? (
             <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
               Retry

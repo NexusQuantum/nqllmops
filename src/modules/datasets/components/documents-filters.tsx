@@ -36,10 +36,10 @@ export function DocumentsFiltersBar({
   const active = hasActive(filters);
 
   return (
-    <section className="space-y-3 border-b border-[#e2e8f0] pb-4" aria-label="Document filters">
+    <section className="space-y-3 border-b border-hairline pb-4" aria-label="Document filters">
       <div className="relative w-full max-w-xl">
         <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#ff5001]"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary"
           aria-hidden
         />
         <Input
@@ -51,13 +51,13 @@ export function DocumentsFiltersBar({
         />
       </div>
 
-      <div className="rounded-lg border border-[#e2e8f0] bg-[#fafafa] p-3">
+      <div className="rounded-lg border border-hairline bg-surface p-3">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[#551d00]">
-            <SlidersHorizontal className="size-4 text-[#ff5001]" aria-hidden />
+          <div className="flex items-center gap-2 text-ink">
+            <SlidersHorizontal className="size-4 text-primary" aria-hidden />
             <span className="text-[13px] font-medium">Filter documents</span>
             {active ? (
-              <span className="rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-medium text-[#ff5001]">
+              <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
                 Active
               </span>
             ) : null}

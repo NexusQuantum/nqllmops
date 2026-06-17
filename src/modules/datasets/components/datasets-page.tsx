@@ -73,11 +73,13 @@ export function DatasetsPage({
 
   const { setIsCreateExperimentOpen } = useLlmOps();
 
+  // Consume a one-time navigation intent from the parent (e.g. open a specific
+  // KB coming from the Documents page): select it, then tell the parent to clear
+  // the intent. This is a legitimate prop->state sync + parent notification.
   useEffect(() => {
-    if (initialSelectedId) {
-      setSelectedDatasetId(initialSelectedId);
-      onInitialSelectedHandled?.();
-    }
+    if (!initialSelectedId) return;
+    setSelectedDatasetId(initialSelectedId);
+    onInitialSelectedHandled?.();
   }, [initialSelectedId, onInitialSelectedHandled, setSelectedDatasetId]);
 
   const activeDatasets = datasets.filter((d) => d.validationStatus !== "Archived");
@@ -118,9 +120,9 @@ export function DatasetsPage({
   return (
     <>
       <div className="min-w-0 w-full space-y-4">
-        <div className="flex flex-col gap-4 border-b border-[#e2e8f0] pb-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-4 border-b border-hairline pb-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className={cn("text-[#ff5001]", datasetUi.title)}>Dataset Library</h1>
+            <h1 className={cn("text-primary", datasetUi.title)}>Dataset Library</h1>
             <p className={cn("mt-1 max-w-2xl", datasetUi.subheading)}>
               Manage datasets for training, evaluation, knowledge bases, prompt testing, and agent
               benchmarks.
@@ -153,7 +155,7 @@ export function DatasetsPage({
           />
         ) : showFilteredEmpty ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center">
-            <p className="text-[14px] text-[#5d5d5d]">No datasets match your filters.</p>
+            <p className="text-[14px] text-ink-soft">No datasets match your filters.</p>
             <Button type="button" variant="outline" className="mt-3" onClick={resetFilters}>
               Reset filters
             </Button>
@@ -174,6 +176,7 @@ export function DatasetsPage({
       </div>
 
       <CreateDatasetWizard
+        key={isCreateWizardOpen ? "create-ds-open" : "create-ds-closed"}
         open={isCreateWizardOpen}
         onClose={() => setIsCreateWizardOpen(false)}
         onSave={createDataset}
@@ -224,11 +227,11 @@ function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 px-6 py-16 text-center">
-      <div className="mb-4 grid size-14 place-items-center rounded-full bg-[#fff0e8]">
-        <Database className="size-7 text-[#ff5001]" />
+      <div className="mb-4 grid size-14 place-items-center rounded-full bg-primary-soft">
+        <Database className="size-7 text-primary" />
       </div>
-      <h2 className="text-lg font-semibold text-[#ff5001]">No datasets yet</h2>
-      <p className="mt-2 max-w-md text-[14px] text-[#5d5d5d]">
+      <h2 className="text-lg font-semibold text-primary">No datasets yet</h2>
+      <p className="mt-2 max-w-md text-[14px] text-ink-soft">
         Upload or connect your first dataset to start the AI data lifecycle — preview, map schema,
         validate, version, and use in experiments.
       </p>

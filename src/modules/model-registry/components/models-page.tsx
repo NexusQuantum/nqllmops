@@ -9,7 +9,6 @@ import { ModelDetailView } from "@/modules/model-registry/components/model-detai
 import { ModelFiltersBar } from "@/modules/model-registry/components/model-filters";
 import { ModelSummaryCards } from "@/modules/model-registry/components/model-summary-cards";
 import { ModelTable } from "@/modules/model-registry/components/model-table";
-import { ModelToastContainer } from "@/modules/model-registry/components/model-toast";
 import { RegisterLocalSheet } from "@/modules/model-registry/components/register-local-sheet";
 import { modelRegistryUi } from "@/modules/model-registry/constants/model-registry-ui";
 import { useModelRegistry } from "@/modules/model-registry/hooks/use-model-registry";
@@ -57,9 +56,7 @@ export function ModelsPage() {
     stopDeployment,
     runEvaluation,
     registerLocalModel,
-    toasts,
     showToast,
-    dismissToast,
   } = useModelRegistry();
 
   const archiveTarget = archiveTargetId
@@ -99,7 +96,6 @@ export function ModelsPage() {
           onClose={() => setArchiveTargetId(null)}
           onConfirm={() => archiveTargetId && archiveModel(archiveTargetId)}
         />
-        <ModelToastContainer toasts={toasts} onDismiss={dismissToast} />
       </>
     );
   }
@@ -108,7 +104,7 @@ export function ModelsPage() {
     <div className="min-w-0 w-full space-y-4">
       <div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className={cn("text-[#ff5001]", modelRegistryUi.title)}>Model Registry</h1>
+          <h1 className={cn("text-primary", modelRegistryUi.title)}>Model Registry</h1>
           <p className={cn("mt-1 max-w-2xl", modelRegistryUi.subheading)}>
             Manage, import, test, and deploy AI models across your LLM Ops platform.
           </p>
@@ -146,7 +142,7 @@ export function ModelsPage() {
         <ModelTable
           models={filteredModels}
           onView={setSelectedModelId}
-          onTest={(id) =>
+          onTest={() =>
             showToast({
               title: "Opening Playground",
               description: "Test this model in Playground before deploying to production.",
@@ -191,6 +187,7 @@ export function ModelsPage() {
       />
 
       <RegisterLocalSheet
+        key={isRegisterLocalOpen ? "register-open" : "register-closed"}
         open={isRegisterLocalOpen}
         onClose={() => setIsRegisterLocalOpen(false)}
         onSubmit={registerLocalModel}
@@ -202,8 +199,6 @@ export function ModelsPage() {
         onClose={() => setArchiveTargetId(null)}
         onConfirm={() => archiveTargetId && archiveModel(archiveTargetId)}
       />
-
-      <ModelToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
@@ -217,8 +212,8 @@ function EmptyState({
 }) {
   return (
     <div className="rounded-lg border border-dashed border-border p-10 text-center">
-      <h3 className="text-base font-semibold text-[#ff5001]">No models registered yet</h3>
-      <p className="mx-auto mt-2 max-w-md text-[14px] text-[#5d5d5d]">
+      <h3 className="text-base font-semibold text-primary">No models registered yet</h3>
+      <p className="mx-auto mt-2 max-w-md text-[14px] text-ink-soft">
         Import models from Hugging Face or register your local model to start building your LLM workflow.
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -238,8 +233,8 @@ function EmptyState({
 function FilteredEmptyState({ onReset }: { onReset: () => void }) {
   return (
     <div className="rounded-lg border border-dashed border-border p-10 text-center">
-      <h3 className="text-base font-semibold text-[#ff5001]">No matching models</h3>
-      <p className="mx-auto mt-2 max-w-md text-[14px] text-[#5d5d5d]">
+      <h3 className="text-base font-semibold text-primary">No matching models</h3>
+      <p className="mx-auto mt-2 max-w-md text-[14px] text-ink-soft">
         Try adjusting your search or filter criteria.
       </p>
       <Button type="button" className="mt-4" variant="outline" onClick={onReset}>

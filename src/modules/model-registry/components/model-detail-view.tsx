@@ -9,7 +9,16 @@ import { useState } from "react";
 
 import { BreadcrumbNav } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { MockBanner } from "@/components/ui/mock-banner";
 import { Progress } from "@/components/ui/progress";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ModelCompatibilityBadge,
@@ -21,7 +30,6 @@ import {
   DETAIL_TABS,
   modelRegistryUi,
   panelClassName,
-  tableWrapClassName,
 } from "@/modules/model-registry/constants/model-registry-ui";
 import { formatDateTime, formatNumber } from "@/modules/model-registry/lib/utils";
 import type { RegistryModel } from "@/modules/model-registry/types";
@@ -65,7 +73,7 @@ export function ModelDetailView({
               <ModelCompatibilityBadge status={model.compatibilityStatus} />
             </div>
             {model.repoId ? (
-              <p className="mt-1 text-[12px] text-[#5d5d5d]">{model.repoId}</p>
+              <p className="mt-1 text-[12px] text-ink-soft">{model.repoId}</p>
             ) : null}
           </div>
           <ModelDetailToolbar
@@ -150,7 +158,7 @@ function OverviewTab({ model }: { model: RegistryModel }) {
           <p className={modelRegistryUi.label}>Tags</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {model.tags.map((tag) => (
-              <span key={tag} className="rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-medium text-[#c2410c]">{tag}</span>
+              <span key={tag} className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-medium text-primary-strong">{tag}</span>
             ))}
           </div>
         </div>
@@ -179,9 +187,9 @@ function HuggingFaceTab({ model }: { model: RegistryModel }) {
       </dl>
       <div>
         <p className={modelRegistryUi.label}>Model Card Summary</p>
-        <p className="mt-1 text-[13px] text-[#551d00]">{hf.modelCardSummary}</p>
+        <p className="mt-1 text-[13px] text-ink">{hf.modelCardSummary}</p>
       </div>
-      <a href={hf.repoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[13px] text-[#ff5001] hover:underline">
+      <a href={hf.repoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline">
         Open on Hugging Face <ExternalLink className="size-3.5" />
       </a>
     </div>
@@ -191,41 +199,41 @@ function HuggingFaceTab({ model }: { model: RegistryModel }) {
 function FilesTab({ model }: { model: RegistryModel }) {
   if (model.files.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center text-[14px] text-[#5d5d5d]">
+      <div className="rounded-lg border border-dashed border-border p-8 text-center text-[14px] text-ink-soft">
         No files registered. Import with Full Download to fetch model files.
       </div>
     );
   }
   return (
-    <div className={tableWrapClassName}>
-      <table className="w-full border-collapse text-left text-[13px]">
-        <thead>
-          <tr className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium uppercase text-[#5d5d5d]">
-            <th className="px-3 py-2">File Name</th>
-            <th className="px-3 py-2">Type</th>
-            <th className="px-3 py-2">Size</th>
-            <th className="px-3 py-2">Required</th>
-            <th className="px-3 py-2">Download Status</th>
-            <th className="px-3 py-2">Storage Location</th>
-            <th className="px-3 py-2">Checksum</th>
-            <th className="px-3 py-2">Downloaded At</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+      <Table className="text-[13px]">
+        <TableHeader>
+          <TableRow className="bg-surface">
+            <TableHead>File Name</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Size</TableHead>
+            <TableHead>Required</TableHead>
+            <TableHead>Download Status</TableHead>
+            <TableHead>Storage Location</TableHead>
+            <TableHead>Checksum</TableHead>
+            <TableHead>Downloaded At</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {model.files.map((file) => (
-            <tr key={file.id} className="border-b border-[#e2e8f0]">
-              <td className="px-3 py-2 font-medium text-[#551d00]">{file.fileName}</td>
-              <td className="px-3 py-2">{file.fileType}</td>
-              <td className="px-3 py-2 tabular-nums">{file.fileSize}</td>
-              <td className="px-3 py-2">{file.isRequired ? "Yes" : "No"}</td>
-              <td className="px-3 py-2">{file.downloadStatus}</td>
-              <td className="px-3 py-2 text-[12px] text-[#5d5d5d]">{file.storageLocation}</td>
-              <td className="px-3 py-2 font-mono text-[11px]">{file.checksum}</td>
-              <td className="px-3 py-2">{formatDateTime(file.downloadedAt)}</td>
-            </tr>
+            <TableRow key={file.id}>
+              <TableCell className="font-medium text-ink">{file.fileName}</TableCell>
+              <TableCell>{file.fileType}</TableCell>
+              <TableCell className="tabular-nums">{file.fileSize}</TableCell>
+              <TableCell>{file.isRequired ? "Yes" : "No"}</TableCell>
+              <TableCell>{file.downloadStatus}</TableCell>
+              <TableCell className="text-[12px] text-ink-soft">{file.storageLocation}</TableCell>
+              <TableCell className="font-mono text-[11px]">{file.checksum}</TableCell>
+              <TableCell>{formatDateTime(file.downloadedAt)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -262,26 +270,26 @@ function CompatibilityTab({ model }: { model: RegistryModel }) {
         </dl>
       </div>
       <div className={cn(panelClassName, "p-4")}>
-        <h4 className="text-[13px] font-semibold text-[#551d00]">Readiness checklist</h4>
+        <h4 className="text-[13px] font-semibold text-ink">Readiness checklist</h4>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {items.map(({ key, label }) => {
             const ok = checklist[key];
             return (
               <li key={key} className="flex items-center gap-2 text-[13px]">
                 {ok ? (
-                  <CheckCircle2 className="size-4 text-[#22c55e]" />
+                  <CheckCircle2 className="size-4 text-success-solid" />
                 ) : (
-                  <XCircle className="size-4 text-[#ef4444]" />
+                  <XCircle className="size-4 text-danger-solid" />
                 )}
-                <span className={ok ? "text-[#551d00]" : "text-[#5d5d5d]"}>{label}</span>
+                <span className={ok ? "text-ink" : "text-ink-soft"}>{label}</span>
               </li>
             );
           })}
         </ul>
         {model.deploymentReadiness === "Ready" ? (
-          <p className="mt-3 text-[13px] text-[#15803d]">Model is ready to deploy with vLLM.</p>
+          <p className="mt-3 text-[13px] text-success">Model is ready to deploy with vLLM.</p>
         ) : model.license === "Custom" ? (
-          <p className="mt-3 text-[13px] text-[#b45309]">License needs review before production deployment.</p>
+          <p className="mt-3 text-[13px] text-warning">License needs review before production deployment.</p>
         ) : null}
       </div>
     </div>
@@ -300,6 +308,11 @@ function DeploymentTab({
   const d = model.deployment;
   return (
     <div className="space-y-4">
+      <MockBanner>
+        Transformer Lab tidak punya orkestrasi serving — tidak ada Deploy ke Staging/Production,
+        endpoint URL, replica, atau rollback. Inference di TL = jalankan job (vLLM/Ollama) lalu ambil
+        URL tunnel-nya. Data di bawah masih contoh (mock).
+      </MockBanner>
       <div className={cn(panelClassName, "p-4")}>
         <dl className="grid gap-3 text-[13px] sm:grid-cols-2 lg:grid-cols-3">
           <Meta label="Environment" value={d.environment} />
@@ -320,7 +333,7 @@ function DeploymentTab({
         ) : null}
         <Button type="button" variant="ghost" size="sm" disabled>View Logs</Button>
       </div>
-      <p className="text-[12px] text-[#5d5d5d]">Test this model in Playground before deploying to production.</p>
+      <p className="text-[12px] text-ink-soft">Test this model in Playground before deploying to production.</p>
     </div>
   );
 }
@@ -329,6 +342,10 @@ function EvaluationTab({ model, onRunEvaluation }: { model: RegistryModel; onRun
   const e = model.evaluation;
   return (
     <div className="space-y-4">
+      <MockBanner>
+        Skor model terstruktur (accuracy/hallucination/safety/latency/cost) belum tersedia dari TL —
+        eval di TL berbasis artifact (CSV/JSON) hasil job. Angka di bawah masih contoh (mock).
+      </MockBanner>
       <div className={cn(panelClassName, "p-4")}>
         <dl className="grid gap-3 text-[13px] sm:grid-cols-2 lg:grid-cols-3">
           <Meta label="Evaluation Dataset" value={e.evaluationDataset} />
@@ -349,6 +366,10 @@ function UsageTab({ model }: { model: RegistryModel }) {
   const u = model.usage;
   return (
     <div className="space-y-4">
+      <MockBanner>
+        TL tidak melacak traffic serving per model (requests, latency, token, GPU utilization) karena
+        bukan TL yang menjalankan endpoint. Semua metrik di bawah masih contoh (mock).
+      </MockBanner>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard label="Total Requests" value={formatNumber(u.totalRequests)} />
         <MetricCard label="Success Rate" value={`${u.successRate.toFixed(1)}%`} />
@@ -366,19 +387,19 @@ function UsageTab({ model }: { model: RegistryModel }) {
             const height = 20 + Math.sin(i * 0.5) * 30 + (u.totalRequests > 0 ? 30 : 5);
             return (
               <div
-                key={i}
-                className="flex-1 rounded-t bg-[#ff5001]/60"
+                key={`hour-${i}`}
+                className="flex-1 rounded-t bg-primary/60"
                 style={{ height: `${Math.min(height, 100)}%` }}
                 title={`Hour ${i}`}
               />
             );
           })}
         </div>
-        <p className="mt-2 text-[12px] text-[#5d5d5d]">Usage chart placeholder — connect monitoring backend for live data.</p>
+        <p className="mt-2 text-[12px] text-ink-soft">Usage chart placeholder — connect monitoring backend for live data.</p>
       </div>
       {u.gpuUtilization > 0 ? (
         <div>
-          <div className="mb-1 flex justify-between text-[13px] text-[#5d5d5d]">
+          <div className="mb-1 flex justify-between text-[13px] text-ink-soft">
             <span>GPU Utilization</span>
             <span>{u.gpuUtilization.toFixed(1)}%</span>
           </div>
@@ -391,10 +412,10 @@ function UsageTab({ model }: { model: RegistryModel }) {
 
 function AuditTab({ model }: { model: RegistryModel }) {
   const statusColors = {
-    Success: "text-[#15803d] bg-[#ecfdf3]",
-    Warning: "text-[#b45309] bg-[#fef3c7]",
-    Failed: "text-[#dc2626] bg-[#fef2f2]",
-    Info: "text-[#1d4ed8] bg-[#eff6ff]",
+    Success: "text-success bg-success-soft",
+    Warning: "text-warning bg-warning-soft-2",
+    Failed: "text-danger bg-danger-soft",
+    Info: "text-info-strong bg-info-soft",
   };
 
   return (
@@ -403,13 +424,13 @@ function AuditTab({ model }: { model: RegistryModel }) {
         <div key={log.id} className={cn(panelClassName, "flex gap-3 p-3")}>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[13px] font-semibold text-[#551d00]">{log.action}</p>
+              <p className="text-[13px] font-semibold text-ink">{log.action}</p>
               <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", statusColors[log.status])}>
                 {log.status}
               </span>
             </div>
-            <p className="mt-1 text-[12px] text-[#5d5d5d]">{log.notes}</p>
-            <p className="mt-1 text-[11px] text-[#a1a1aa]">{log.actor} · {formatDateTime(log.timestamp)}</p>
+            <p className="mt-1 text-[12px] text-ink-soft">{log.notes}</p>
+            <p className="mt-1 text-[11px] text-ink-faint">{log.actor} · {formatDateTime(log.timestamp)}</p>
           </div>
         </div>
       ))}
@@ -420,8 +441,8 @@ function AuditTab({ model }: { model: RegistryModel }) {
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11px] font-medium text-[#a1a1aa]">{label}</dt>
-      <dd className="text-[#551d00]">{value}</dd>
+      <dt className="text-[11px] font-medium text-ink-faint">{label}</dt>
+      <dd className="text-ink">{value}</dd>
     </div>
   );
 }
@@ -430,7 +451,7 @@ function MetricCard({ label, value }: { label: string; value: string }) {
   return (
     <div className={cn(panelClassName, "p-3")}>
       <p className={modelRegistryUi.label}>{label}</p>
-      <p className={cn("mt-1 text-[#ff5001]", modelRegistryUi.metric)}>{value}</p>
+      <p className={cn("mt-1 text-primary", modelRegistryUi.metric)}>{value}</p>
     </div>
   );
 }

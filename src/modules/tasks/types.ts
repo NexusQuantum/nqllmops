@@ -13,6 +13,20 @@ export const TASK_TYPES = [
   "RAG Evaluation",
 ] as const;
 
+// Status of a single run/job (an execution). "Draft" is NOT here — it belongs
+// to a Task template that has never been run.
+export const RUN_STATUSES = [
+  "Queued",
+  "Running",
+  "Paused",
+  "Completed",
+  "Failed",
+  "Cancelled",
+  "Retrying",
+] as const;
+
+// Derived status shown for a Task = latest run's status, or "Draft" if it has
+// no runs yet. Keep "Draft" first so it covers the never-run template case.
 export const TASK_STATUSES = [
   "Draft",
   "Queued",
@@ -52,6 +66,7 @@ export const TASK_PRIORITIES = ["Low", "Medium", "High"] as const;
 export const OUTPUT_STATUSES = ["None", "Pending", "Ready", "Failed"] as const;
 
 export type TaskType = (typeof TASK_TYPES)[number];
+export type RunStatus = (typeof RUN_STATUSES)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type ComputeTarget = (typeof COMPUTE_TARGETS)[number];
 export type EnginePlugin = (typeof ENGINE_PLUGINS)[number];
@@ -102,21 +117,43 @@ export type TaskTimelineStep = {
 
 export type { Experiment } from "@/modules/experiments/types";
 
-export type AITask = {
+/**
+ * A Run is one execution of a Task — the equivalent of a Transformer Lab "job"
+ * (`/experiment/{id}/jobs`). All live/execution state lives here, never on the
+ * Task template.
+ */
+export type TaskRun = {
   id: string;
-  name: string;
-  type: TaskType;
-  experimentId: string;
-  experimentName: string;
-  status: TaskStatus;
+  taskId: string;
+  /** 1-based execution number (run #1, #2, …) for this task. */
+  attempt: number;
+  status: RunStatus;
   progress: number;
-  computeTarget: ComputeTarget;
-  engine: EnginePlugin;
   createdAt: string;
   startedAt?: string;
   finishedAt?: string;
   durationMs: number;
   outputStatus: OutputStatus;
+  logs: TaskLogEntry[];
+  artifacts: TaskArtifact[];
+  resourceUsage: TaskResourceUsage;
+  timeline: TaskTimelineStep[];
+};
+
+/**
+ * A Task is a reusable template/recipe — the equivalent of a Transformer Lab
+ * "task" (`/experiment/{id}/task`). It holds configuration only; running it
+ * produces one or more {@link TaskRun}s in `runs` (most recent first).
+ */
+export type Task = {
+  id: string;
+  name: string;
+  type: TaskType;
+  experimentId: string;
+  experimentName: string;
+  computeTarget: ComputeTarget;
+  engine: EnginePlugin;
+  createdAt: string;
   description: string;
   owner: string;
   priority: TaskPriority;
@@ -125,11 +162,16 @@ export type AITask = {
   gpuRequired: number;
   runtime: string;
   hyperparameters: TaskHyperparameters;
-  logs: TaskLogEntry[];
-  artifacts: TaskArtifact[];
-  resourceUsage: TaskResourceUsage;
-  timeline: TaskTimelineStep[];
+  /** Execution history, newest first. Empty = template never run (Draft). */
+  runs: TaskRun[];
 };
+
+/**
+ * Backwards-compatible alias. `AITask` now refers to the Task template; files
+ * that only use it as a prop type keep working. Read execution state via
+ * `latestRun(task)` / `taskStatus(task)` from `lib/utils`.
+ */
+export type AITask = Task;
 
 export type CreateTaskInput = {
   name: string;

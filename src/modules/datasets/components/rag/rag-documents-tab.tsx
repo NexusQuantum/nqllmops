@@ -5,7 +5,15 @@ import { useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { RAG_INDEX_STATUS_STYLES, panelClassName, tableWrapClassName } from "@/modules/datasets/constants/dataset-ui";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { RAG_INDEX_STATUS_STYLES, panelClassName } from "@/modules/datasets/constants/dataset-ui";
 import { formatFileSize } from "@/modules/datasets/lib/rag-utils";
 import { formatDateTime } from "@/modules/datasets/lib/utils";
 import type { Dataset, RagDocument } from "@/modules/datasets/types";
@@ -41,14 +49,14 @@ export function RagDocumentsTab({
       <div className={cn(panelClassName, "flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between")}>
         <div>
           <div className="flex items-center gap-2">
-            <FolderOpen className="size-4 text-[#ff5001]" />
-            <p className="text-[14px] font-semibold text-[#551d00]">
+            <FolderOpen className="size-4 text-primary" />
+            <p className="text-[14px] font-semibold text-ink">
               Storage folder:{" "}
-              <span className="font-normal text-[#5d5d5d]">/{rag.indexConfig.folder}</span>
+              <span className="font-normal text-ink-soft">/{rag.indexConfig.folder}</span>
             </p>
             <RagStatusBadge status={rag.indexStatus} />
           </div>
-          <p className="mt-1 text-[13px] text-[#5d5d5d]">
+          <p className="mt-1 text-[13px] text-ink-soft">
             Add PDF, Markdown, TXT, DOCX, or HTML files. After upload, index them to make content
             searchable in Interact and Evals.
           </p>
@@ -79,9 +87,9 @@ export function RagDocumentsTab({
 
       {(rag.indexStatus === "Indexing" || isIndexing) && (
         <div className={cn(panelClassName, "space-y-2 p-4")}>
-          <p className="text-[13px] font-medium text-[#551d00]">Building search index…</p>
+          <p className="text-[13px] font-medium text-ink">Building search index…</p>
           <Progress value={66} className="h-2" />
-          <p className="text-[12px] text-[#5d5d5d]">
+          <p className="text-[12px] text-ink-soft">
             Reading documents, splitting into passages, and preparing them for search.
           </p>
         </div>
@@ -98,9 +106,9 @@ export function RagDocumentsTab({
 
       {rag.documents.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
-          <FileUp className="mx-auto size-8 text-[#ff5001]/60" />
-          <p className="mt-3 text-[14px] font-medium text-[#551d00]">No documents yet</p>
-          <p className="mt-1 text-[13px] text-[#5d5d5d]">
+          <FileUp className="mx-auto size-8 text-primary/60" />
+          <p className="mt-3 text-[14px] font-medium text-ink">No documents yet</p>
+          <p className="mt-1 text-[13px] text-ink-soft">
             Upload your first file to start building this knowledge base.
           </p>
         </div>
@@ -116,8 +124,8 @@ function MetricRow({ items }: { items: [string, string][] }) {
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {items.map(([label, value]) => (
         <div key={label} className={cn(panelClassName, "px-3 py-2.5")}>
-          <p className="text-[10px] font-medium tracking-wide text-[#a1a1aa] uppercase">{label}</p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[#ff5001]">{value}</p>
+          <p className="text-[10px] font-medium tracking-wide text-ink-faint uppercase">{label}</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-primary">{value}</p>
         </div>
       ))}
     </div>
@@ -132,46 +140,46 @@ function DocumentsTable({
   onRemove: (id: string) => void;
 }) {
   return (
-    <div className={tableWrapClassName}>
-      <table className="w-full text-left text-[13px]">
-        <thead className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium text-[#5d5d5d]">
-          <tr>
-            <th className="p-2">Name</th>
-            <th className="p-2">Type</th>
-            <th className="p-2">Size</th>
-            <th className="p-2">Status</th>
-            <th className="p-2">Chunks</th>
-            <th className="p-2">Uploaded</th>
-            <th className="p-2">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+      <Table className="text-[13px]">
+        <TableHeader>
+          <TableRow className="bg-surface">
+            <TableHead>Name</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Size</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Chunks</TableHead>
+            <TableHead>Uploaded</TableHead>
+            <TableHead>Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {documents.map((doc) => (
-            <tr key={doc.id} className="border-t border-border">
-              <td className="p-2 font-medium text-[#551d00]">{doc.name}</td>
-              <td className="p-2">{doc.type}</td>
-              <td className="p-2 tabular-nums">{formatFileSize(doc.sizeBytes)}</td>
-              <td className="p-2">
+            <TableRow key={doc.id}>
+              <TableCell className="font-medium text-ink">{doc.name}</TableCell>
+              <TableCell>{doc.type}</TableCell>
+              <TableCell className="tabular-nums">{formatFileSize(doc.sizeBytes)}</TableCell>
+              <TableCell>
                 <DocStatusBadge status={doc.status} />
-              </td>
-              <td className="p-2 tabular-nums">{doc.chunkCount || "—"}</td>
-              <td className="p-2">{formatDateTime(doc.uploadedAt)}</td>
-              <td className="p-2">
+              </TableCell>
+              <TableCell className="tabular-nums">{doc.chunkCount || "—"}</TableCell>
+              <TableCell>{formatDateTime(doc.uploadedAt)}</TableCell>
+              <TableCell>
                 <Button
                   type="button"
                   size="xs"
                   variant="ghost"
-                  className="text-[#dc2626]"
+                  className="text-danger"
                   onClick={() => onRemove(doc.id)}
                 >
                   <Trash2 className="size-3.5" />
                   Remove
                 </Button>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -187,10 +195,10 @@ function RagStatusBadge({ status }: { status: string }) {
 
 function DocStatusBadge({ status }: { status: RagDocument["status"] }) {
   const styles: Record<RagDocument["status"], string> = {
-    Pending: "bg-[#f4f4f5] text-[#71717a]",
-    Processing: "bg-[#fff7ed] text-[#c2410c]",
-    Indexed: "bg-[#ecfdf3] text-[#15803d]",
-    Failed: "bg-[#fef2f2] text-[#dc2626]",
+    Pending: "bg-surface-2 text-ink-faint-strong",
+    Processing: "bg-primary-tint text-primary-strong",
+    Indexed: "bg-success-soft text-success",
+    Failed: "bg-danger-soft text-danger",
   };
   return (
     <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", styles[status])}>

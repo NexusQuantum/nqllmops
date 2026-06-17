@@ -10,7 +10,12 @@ import {
   type ReactNode,
 } from "react";
 
-import { initialExperiments } from "@/modules/experiments/data/initial-experiments";
+import { USE_REAL_API } from "@/lib/api/config";
+import {
+  fetchExperiments,
+  saveExperimentNotes,
+  seedExperiments,
+} from "@/modules/experiments/services/experiments-service";
 import {
   deriveExperimentStatus,
   generateActivityId,
@@ -21,13 +26,24 @@ import type {
   Experiment,
   ExperimentFilters,
 } from "@/modules/experiments/types";
-import { initialMockTasks } from "@/modules/tasks/data/mock-tasks";
+import { fetchTasks, seedTasks } from "@/modules/tasks/services/tasks-service";
 import {
   buildDefaultTimeline,
   formatLogTime,
+  generateRunId,
   generateTaskId,
+  latestRun,
+  taskProgress,
+  taskStatus,
 } from "@/modules/tasks/lib/utils";
-import type { AITask, CreateTaskInput, TaskFilters } from "@/modules/tasks/types";
+import type {
+  CreateTaskInput,
+  Task,
+  TaskArtifact,
+  TaskFilters,
+  TaskResourceUsage,
+  TaskRun,
+} from "@/modules/tasks/types";
 
 const defaultTaskFilters: TaskFilters = {
   search: "",
@@ -46,120 +62,93 @@ const defaultExperimentFilters: ExperimentFilters = {
   sort: "newest",
 };
 
-function appendTaskLog(task: AITask, message: string): AITask {
+const ZERO_RESOURCE: TaskResourceUsage = {
+  gpu: 0,
+  vram: 0,
+  cpu: 0,
+  memory: 0,
+  tokensProcessed: 0,
+  estimatedCost: 0,
+};
+
+function appendRunLog(run: TaskRun, message: string): TaskRun {
+  return { ...run, logs: [...run.logs, { time: formatLogTime(), message }] };
+}
+
+function runningResourceUsage(task: Task, base: TaskResourceUsage): TaskResourceUsage {
   return {
-    ...task,
-    logs: [...task.logs, { time: formatLogTime(), message }],
+    ...base,
+    gpu: task.gpuRequired > 0 ? 45 + Math.floor(Math.random() * 30) : 0,
+    vram: task.gpuRequired > 0 ? 35 + Math.floor(Math.random() * 25) : 0,
+    cpu: 25 + Math.floor(Math.random() * 20),
+    memory: 30 + Math.floor(Math.random() * 25),
   };
 }
 
-function completeTask(task: AITask): AITask {
-  const finishedAt = new Date().toISOString();
-  const started = task.startedAt ? new Date(task.startedAt).getTime() : Date.now();
-  const artifacts: AITask["artifacts"] = [];
+/** Build the output artifacts a completed run would produce for its task type. */
+function buildRunArtifacts(task: Task, runId: string): TaskArtifact[] {
+  const artifacts: TaskArtifact[] = [];
 
   if (task.hyperparameters.enableCheckpoint) {
     artifacts.push({
-      id: `${task.id}-ckpt`,
+      id: `${runId}-ckpt`,
       name: `${task.name.split(" ")[0]?.toLowerCase() ?? "model"}-checkpoint.safetensors`,
       type: "Checkpoint file",
       size: "1.2 GB",
     });
   }
   if (task.type === "Fine-tuning" || task.type === "Training") {
-    artifacts.push({
-      id: `${task.id}-model`,
-      name: "fine-tuned-adapter",
-      type: "Fine-tuned model",
-      size: "340 MB",
-    });
+    artifacts.push({ id: `${runId}-model`, name: "fine-tuned-adapter", type: "Fine-tuned model", size: "340 MB" });
   }
   if (
     task.hyperparameters.enableEvaluationAfterRun ||
     task.type === "Evaluation" ||
     task.type === "Benchmark"
   ) {
-    artifacts.push({
-      id: `${task.id}-eval`,
-      name: "evaluation-report.html",
-      type: "Evaluation report",
-      size: "1.8 MB",
-    });
+    artifacts.push({ id: `${runId}-eval`, name: "evaluation-report.html", type: "Evaluation report", size: "1.8 MB" });
   }
   if (task.type === "Generation" || task.type === "Dataset Processing") {
-    artifacts.push({
-      id: `${task.id}-ds`,
-      name: "generated-dataset.jsonl",
-      type: "Generated dataset",
-      size: "24 MB",
-    });
+    artifacts.push({ id: `${runId}-ds`, name: "generated-dataset.jsonl", type: "Generated dataset", size: "24 MB" });
   }
   if (task.type === "Export") {
-    artifacts.push({
-      id: `${task.id}-export`,
-      name: "model-export.gguf",
-      type: "Exported model",
-      size: "4.1 GB",
-    });
+    artifacts.push({ id: `${runId}-export`, name: "model-export.gguf", type: "Exported model", size: "4.1 GB" });
   }
   if (task.type === "RAG Indexing") {
-    artifacts.push({
-      id: `${task.id}-index`,
-      name: "vector-index.chroma",
-      type: "Vector index",
-      size: "48 MB",
-    });
+    artifacts.push({ id: `${runId}-index`, name: "vector-index.chroma", type: "Vector index", size: "48 MB" });
   }
   if (task.type === "RAG QA Generation") {
-    artifacts.push({
-      id: `${task.id}-qa`,
-      name: "rag-qa-dataset.jsonl",
-      type: "RAG QA dataset",
-      size: "320 KB",
-    });
+    artifacts.push({ id: `${runId}-qa`, name: "rag-qa-dataset.jsonl", type: "RAG QA dataset", size: "320 KB" });
   }
   if (task.type === "Embedding Fine-tuning") {
-    artifacts.push({
-      id: `${task.id}-emb`,
-      name: "fine-tuned-embedding.safetensors",
-      type: "Fine-tuned embedding",
-      size: "420 MB",
-    });
+    artifacts.push({ id: `${runId}-emb`, name: "fine-tuned-embedding.safetensors", type: "Fine-tuned embedding", size: "420 MB" });
   }
   if (task.type === "RAG Evaluation") {
     artifacts.push(
-      {
-        id: `${task.id}-eval`,
-        name: "rag-evaluation-report.html",
-        type: "RAG evaluation report",
-        size: "2.4 MB",
-      },
-      {
-        id: `${task.id}-metrics`,
-        name: "rag-metrics.json",
-        type: "RAG metrics",
-        size: "12 KB",
-      }
+      { id: `${runId}-eval`, name: "rag-evaluation-report.html", type: "RAG evaluation report", size: "2.4 MB" },
+      { id: `${runId}-metrics`, name: "rag-metrics.json", type: "RAG metrics", size: "12 KB" }
     );
   }
-  artifacts.push({
-    id: `${task.id}-log`,
-    name: "run.log",
-    type: "Log file",
-    size: "128 KB",
-  });
+  artifacts.push({ id: `${runId}-log`, name: "run.log", type: "Log file", size: "128 KB" });
 
-  return appendTaskLog(
+  return artifacts;
+}
+
+/** Transition a still-running run to Completed with its output artifacts. */
+function completeRun(task: Task, run: TaskRun): TaskRun {
+  const finishedAt = new Date().toISOString();
+  const started = run.startedAt ? new Date(run.startedAt).getTime() : Date.now();
+
+  return appendRunLog(
     {
-      ...task,
+      ...run,
       status: "Completed",
       progress: 100,
       finishedAt,
       durationMs: Date.now() - started,
       outputStatus: "Ready",
-      artifacts,
-      resourceUsage: { ...task.resourceUsage, gpu: 0, vram: 0 },
-      timeline: task.timeline.map((step) => {
+      artifacts: buildRunArtifacts(task, run.id),
+      resourceUsage: { ...run.resourceUsage, gpu: 0, vram: 0 },
+      timeline: run.timeline.map((step) => {
         if (step.id === "running" || step.id === "checkpoint" || step.id === "evaluation") {
           return { ...step, status: "completed" as const };
         }
@@ -169,21 +158,51 @@ function completeTask(task: AITask): AITask {
         return step;
       }),
     },
-    "Task completed successfully"
+    "Run completed successfully"
   );
 }
 
+/** A brand-new run for a task (used by Start when fresh, Retry, and Run again). */
+function startNewRun(task: Task, status: "Running" | "Retrying"): TaskRun {
+  const attempt = task.runs.length + 1;
+  const startedAt = new Date().toISOString();
+  return {
+    id: generateRunId(),
+    taskId: task.id,
+    attempt,
+    status,
+    progress: 0,
+    createdAt: startedAt,
+    startedAt,
+    durationMs: 0,
+    outputStatus: "Pending",
+    logs: [
+      {
+        time: formatLogTime(),
+        message: status === "Retrying" ? `Run #${attempt} — retry scheduled` : `Run #${attempt} started`,
+      },
+    ],
+    artifacts: [],
+    resourceUsage: runningResourceUsage(task, ZERO_RESOURCE),
+    timeline: buildDefaultTimeline().map((s) => {
+      if (s.id === "created" || s.id === "queued") return { ...s, status: "completed" as const };
+      if (s.id === "started" || s.id === "running") return { ...s, status: "active" as const };
+      return s;
+    }),
+  };
+}
+
 type LlmOpsContextValue = {
-  tasks: AITask[];
+  tasks: Task[];
   experiments: Experiment[];
   getExperimentById: (id: string) => Experiment | undefined;
   taskFilters: TaskFilters;
   setTaskFilters: React.Dispatch<React.SetStateAction<TaskFilters>>;
   resetTaskFilters: () => void;
-  filteredTasks: AITask[];
+  filteredTasks: Task[];
   selectedTaskId: string | null;
   setSelectedTaskId: (id: string | null) => void;
-  selectedTask: AITask | null;
+  selectedTask: Task | null;
   isCreateTaskOpen: boolean;
   createTaskPresetExperimentId: string | null;
   openCreateTask: (experimentId?: string) => void;
@@ -210,6 +229,7 @@ type LlmOpsContextValue = {
   setDeleteExperimentTargetId: (id: string | null) => void;
   createExperiment: (input: CreateExperimentInput) => string;
   updateExperiment: (id: string, input: Partial<CreateExperimentInput>) => void;
+  updateExperimentNotes: (id: string, notes: string) => void;
   cloneExperiment: (id: string) => void;
   archiveExperiment: (id: string) => void;
   deleteExperiment: (id: string) => void;
@@ -220,8 +240,8 @@ type LlmOpsContextValue = {
 const LlmOpsContext = createContext<LlmOpsContextValue | null>(null);
 
 export function LlmOpsProvider({ children }: { children: ReactNode }) {
-  const [tasks, setTasks] = useState<AITask[]>(initialMockTasks);
-  const [experiments, setExperiments] = useState<Experiment[]>(initialExperiments);
+  const [tasks, setTasks] = useState<Task[]>(seedTasks);
+  const [experiments, setExperiments] = useState<Experiment[]>(seedExperiments);
   const [taskFilters, setTaskFilters] = useState<TaskFilters>(defaultTaskFilters);
   const [experimentFilters, setExperimentFilters] =
     useState<ExperimentFilters>(defaultExperimentFilters);
@@ -236,6 +256,14 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
   const [deleteExperimentTargetId, setDeleteExperimentTargetId] = useState<string | null>(
     null
   );
+
+  // Load real data only when the API flag is on. Mock mode uses the sync seed
+  // above, so there's no empty flash. (async setState in the callback is fine.)
+  useEffect(() => {
+    if (!USE_REAL_API) return;
+    fetchExperiments().then(setExperiments).catch(() => {});
+    fetchTasks().then(setTasks).catch(() => {});
+  }, []);
 
   const getExperimentById = useCallback(
     (id: string) => experiments.find((e) => e.id === id),
@@ -287,7 +315,7 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
       result = result.filter((t) => t.type === taskFilters.type);
     }
     if (taskFilters.status !== "all") {
-      result = result.filter((t) => t.status === taskFilters.status);
+      result = result.filter((t) => taskStatus(t) === taskFilters.status);
     }
     if (taskFilters.computeTarget !== "all") {
       result = result.filter((t) => t.computeTarget === taskFilters.computeTarget);
@@ -298,9 +326,9 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
         case "oldest":
           return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
         case "progress":
-          return b.progress - a.progress;
+          return taskProgress(b) - taskProgress(a);
         case "duration":
-          return b.durationMs - a.durationMs;
+          return (latestRun(b)?.durationMs ?? 0) - (latestRun(a)?.durationMs ?? 0);
         case "newest":
         default:
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -363,9 +391,19 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
     [experiments, selectedExperimentId]
   );
 
-  const updateTask = useCallback((id: string, updater: (task: AITask) => AITask) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? updater(t) : t)));
-  }, []);
+  /** Replace the latest (active) run of a task via an updater. */
+  const updateLatestRun = useCallback(
+    (id: string, updater: (run: TaskRun, task: Task) => TaskRun) => {
+      setTasks((prev) =>
+        prev.map((task) => {
+          if (task.id !== id || task.runs.length === 0) return task;
+          const [latest, ...rest] = task.runs;
+          return { ...task, runs: [updater(latest, task), ...rest] };
+        })
+      );
+    },
+    []
+  );
 
   const openCreateTask = useCallback((experimentId?: string) => {
     setCreateTaskPresetExperimentId(experimentId ?? null);
@@ -384,19 +422,15 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
 
       const id = generateTaskId();
       const createdAt = new Date().toISOString();
-      const newTask: AITask = {
+      const newTask: Task = {
         id,
         name: input.name,
         type: input.type,
         experimentId: experiment.id,
         experimentName: experiment.name,
-        status: "Queued",
-        progress: 0,
         computeTarget: input.computeTarget,
         engine: input.engine,
         createdAt,
-        durationMs: 0,
-        outputStatus: "None",
         description: input.description,
         owner: "Admin-NQR",
         priority: input.priority,
@@ -405,29 +439,31 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
         gpuRequired: input.gpuRequired,
         runtime: "Auto-detected",
         hyperparameters: input.hyperparameters,
-        logs: [
-          { time: formatLogTime(), message: "Task created" },
-          { time: formatLogTime(), message: "Task queued" },
+        // Creating a task queues its first run (run #1).
+        runs: [
+          {
+            id: generateRunId(),
+            taskId: id,
+            attempt: 1,
+            status: "Queued",
+            progress: 0,
+            createdAt,
+            durationMs: 0,
+            outputStatus: "None",
+            logs: [
+              { time: formatLogTime(), message: "Run #1 created" },
+              { time: formatLogTime(), message: "Run #1 queued" },
+            ],
+            artifacts: [],
+            resourceUsage: { ...ZERO_RESOURCE },
+            timeline: buildDefaultTimeline().map((s, i) =>
+              i <= 1 ? { ...s, status: i === 0 ? "completed" : "active" } : s
+            ),
+          },
         ],
-        artifacts: [],
-        resourceUsage: {
-          gpu: 0,
-          vram: 0,
-          cpu: 0,
-          memory: 0,
-          tokensProcessed: 0,
-          estimatedCost: 0,
-        },
-        timeline: buildDefaultTimeline().map((s, i) =>
-          i <= 1 ? { ...s, status: i === 0 ? "completed" : "active" } : s
-        ),
       };
       setTasks((prev) => [newTask, ...prev]);
-      appendExperimentActivity(
-        experiment.id,
-        "task_created",
-        `Task created: ${newTask.name}`
-      );
+      appendExperimentActivity(experiment.id, "task_created", `Task created: ${newTask.name}`);
       closeCreateTask();
       return id;
     },
@@ -436,136 +472,114 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
 
   const startTask = useCallback(
     (id: string) => {
-      updateTask(id, (task) => {
-        if (task.status !== "Draft" && task.status !== "Queued" && task.status !== "Paused") {
-          return task;
-        }
-        const startedAt = task.startedAt ?? new Date().toISOString();
-        appendExperimentActivity(task.experimentId, "task_started", `Task started: ${task.name}`);
-        return appendTaskLog(
-          {
-            ...task,
-            status: "Running",
-            startedAt,
-            outputStatus: "Pending",
-            resourceUsage: {
-              ...task.resourceUsage,
-              gpu: task.gpuRequired > 0 ? 45 + Math.floor(Math.random() * 30) : 0,
-              vram: task.gpuRequired > 0 ? 35 + Math.floor(Math.random() * 25) : 0,
-              cpu: 25 + Math.floor(Math.random() * 20),
-              memory: 30 + Math.floor(Math.random() * 25),
-            },
-            timeline: task.timeline.map((s) => {
-              if (s.id === "queued") return { ...s, status: "completed" };
-              if (s.id === "started" || s.id === "running") return { ...s, status: "active" };
-              return s;
-            }),
-          },
-          task.status === "Paused" ? "Task resumed" : "Training started"
-        );
-      });
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      const latest = latestRun(task);
+      const resumable = latest && (latest.status === "Paused" || latest.status === "Queued");
+
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id !== id) return t;
+          const current = t.runs[0];
+          if (current && (current.status === "Paused" || current.status === "Queued")) {
+            const resumed = appendRunLog(
+              {
+                ...current,
+                status: "Running",
+                startedAt: current.startedAt ?? new Date().toISOString(),
+                outputStatus: "Pending",
+                resourceUsage: runningResourceUsage(t, current.resourceUsage),
+                timeline: current.timeline.map((s) => {
+                  if (s.id === "queued") return { ...s, status: "completed" as const };
+                  if (s.id === "started" || s.id === "running") return { ...s, status: "active" as const };
+                  return s;
+                }),
+              },
+              current.status === "Paused" ? "Run resumed" : "Training started"
+            );
+            return { ...t, runs: [resumed, ...t.runs.slice(1)] };
+          }
+          // No active run (fresh template or last run finished) → start a new run.
+          return { ...t, runs: [startNewRun(t, "Running"), ...t.runs] };
+        })
+      );
+
+      appendExperimentActivity(
+        task.experimentId,
+        "task_started",
+        resumable ? `Run resumed: ${task.name}` : `Run started: ${task.name}`
+      );
     },
-    [appendExperimentActivity, updateTask]
+    [appendExperimentActivity, tasks]
   );
 
   const pauseTask = useCallback(
     (id: string) => {
-      updateTask(id, (task) => {
-        if (task.status !== "Running") return task;
-        return appendTaskLog({ ...task, status: "Paused" }, "Task paused by user");
-      });
+      updateLatestRun(id, (run) =>
+        run.status === "Running" ? appendRunLog({ ...run, status: "Paused" }, "Run paused by user") : run
+      );
     },
-    [updateTask]
+    [updateLatestRun]
   );
 
   const stopTask = useCallback(
     (id: string) => {
-      updateTask(id, (task) => {
-        if (task.status !== "Running" && task.status !== "Paused" && task.status !== "Retrying") {
-          return task;
+      updateLatestRun(id, (run) => {
+        if (run.status !== "Running" && run.status !== "Paused" && run.status !== "Retrying") {
+          return run;
         }
-        return appendTaskLog(
+        return appendRunLog(
           {
-            ...task,
+            ...run,
             status: "Cancelled",
             finishedAt: new Date().toISOString(),
             outputStatus: "None",
-            timeline: task.timeline.map((s) =>
-              s.id === "completed" ? { ...s, label: "Cancelled", status: "failed" } : s
+            timeline: run.timeline.map((s) =>
+              s.id === "completed" ? { ...s, label: "Cancelled", status: "failed" as const } : s
             ),
           },
-          "Task cancelled by user"
+          "Run cancelled by user"
         );
       });
     },
-    [updateTask]
+    [updateLatestRun]
   );
 
   const retryTask = useCallback(
     (id: string) => {
-      updateTask(id, (task) => {
-        if (task.status !== "Failed") return task;
-        return appendTaskLog(
-          {
-            ...task,
-            status: "Retrying",
-            progress: 0,
-            finishedAt: undefined,
-            outputStatus: "Pending",
-          },
-          "Retry scheduled"
-        );
-      });
+      const task = tasks.find((t) => t.id === id);
+      if (!task || latestRun(task)?.status !== "Failed") return;
+
+      setTasks((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, runs: [startNewRun(t, "Retrying"), ...t.runs] } : t))
+      );
+      appendExperimentActivity(task.experimentId, "task_started", `Run retried: ${task.name}`);
 
       window.setTimeout(() => {
-        updateTask(id, (task) => {
-          if (task.status !== "Retrying") return task;
-          return appendTaskLog(
-            {
-              ...task,
-              status: "Running",
-              startedAt: new Date().toISOString(),
-              resourceUsage: {
-                ...task.resourceUsage,
-                gpu: 55,
-                vram: 42,
-                cpu: 30,
-                memory: 40,
-              },
-            },
-            "Retry started — reloading configuration"
-          );
-        });
+        updateLatestRun(id, (run) =>
+          run.status === "Retrying"
+            ? appendRunLog({ ...run, status: "Running" }, "Retry started — reloading configuration")
+            : run
+        );
       }, 1500);
     },
-    [updateTask]
+    [appendExperimentActivity, tasks, updateLatestRun]
   );
 
   const cloneTask = useCallback(
     (id: string) => {
       const source = tasks.find((t) => t.id === id);
       if (!source) return;
-      const clone: AITask = {
+      // Cloning duplicates the template only — a fresh recipe with no runs.
+      const clone: Task = {
         ...source,
         id: generateTaskId(),
         name: `${source.name} (copy)`,
-        status: "Draft",
-        progress: 0,
         createdAt: new Date().toISOString(),
-        startedAt: undefined,
-        finishedAt: undefined,
-        durationMs: 0,
-        outputStatus: "None",
-        logs: [{ time: formatLogTime(), message: "Cloned from parent task" }],
-        artifacts: [],
-        timeline: buildDefaultTimeline(),
+        runs: [],
       };
       setTasks((prev) => [clone, ...prev]);
-      appendExperimentActivity(
-        source.experimentId,
-        "task_created",
-        `Task cloned: ${clone.name}`
-      );
+      appendExperimentActivity(source.experimentId, "task_created", `Task cloned: ${clone.name}`);
     },
     [appendExperimentActivity, tasks]
   );
@@ -637,6 +651,33 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
     },
     []
   );
+
+  const updateExperimentNotes = useCallback((id: string, notes: string) => {
+    const now = new Date().toISOString();
+    setExperiments((prev) =>
+      prev.map((exp) =>
+        exp.id === id
+          ? {
+              ...exp,
+              notes,
+              updatedAt: now,
+              activityHistory: [
+                {
+                  id: generateActivityId(),
+                  experimentId: id,
+                  type: "updated",
+                  message: "Notes updated",
+                  createdAt: now,
+                },
+                ...exp.activityHistory,
+              ],
+            }
+          : exp
+      )
+    );
+    // Mirror to the data seam: no-op in mock, POST /experiment/{id}/notes when real.
+    void saveExperimentNotes(id, notes);
+  }, []);
 
   const changeExperimentStatus = useCallback(
     (id: string, status: Experiment["status"]) => {
@@ -716,49 +757,51 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
     [selectedExperimentId]
   );
 
+  // Simulate live progress for the latest run of every actively-running task.
   useEffect(() => {
     const interval = window.setInterval(() => {
-      setTasks((prev) =>
-        prev.map((task) => {
-          if (task.status !== "Running" && task.status !== "Retrying") return task;
+      setTasks((prev) => {
+        // Skip the state update entirely when nothing is running — returning the
+        // same reference makes React bail out, avoiding a re-render every tick.
+        const hasActiveRun = prev.some((t) => {
+          const r = t.runs[0];
+          return r && (r.status === "Running" || r.status === "Retrying");
+        });
+        if (!hasActiveRun) return prev;
+
+        return prev.map((task) => {
+          const run = task.runs[0];
+          if (!run || (run.status !== "Running" && run.status !== "Retrying")) return task;
 
           const increment = 1 + Math.floor(Math.random() * 3);
-          const nextProgress = Math.min(100, task.progress + increment);
+          const nextProgress = Math.min(100, run.progress + increment);
 
           if (nextProgress >= 100) {
-            const completed = completeTask({ ...task, progress: nextProgress });
-            appendExperimentActivity(
-              task.experimentId,
-              "task_completed",
-              `Task completed: ${task.name}`
-            );
-            return completed;
+            appendExperimentActivity(task.experimentId, "task_completed", `Run completed: ${task.name}`);
+            return { ...task, runs: [completeRun(task, { ...run, progress: nextProgress }), ...task.runs.slice(1)] };
           }
 
           const tokensDelta = Math.floor(8000 + Math.random() * 12000);
           const milestone =
-            nextProgress % 20 === 0 && nextProgress > task.progress
-              ? appendTaskLog(task, `Epoch checkpoint — ${nextProgress}% complete`)
-              : task;
+            nextProgress % 20 === 0 && nextProgress > run.progress
+              ? appendRunLog(run, `Epoch checkpoint — ${nextProgress}% complete`)
+              : run;
 
-          return {
+          const nextRun: TaskRun = {
             ...milestone,
             progress: nextProgress,
-            durationMs: task.startedAt
-              ? Date.now() - new Date(task.startedAt).getTime()
-              : task.durationMs,
+            durationMs: run.startedAt ? Date.now() - new Date(run.startedAt).getTime() : run.durationMs,
             resourceUsage: {
-              ...task.resourceUsage,
-              gpu: Math.min(98, task.resourceUsage.gpu + (Math.random() > 0.7 ? 2 : -1)),
-              vram: Math.min(95, task.resourceUsage.vram + (Math.random() > 0.6 ? 1 : 0)),
-              tokensProcessed: task.resourceUsage.tokensProcessed + tokensDelta,
-              estimatedCost: Number(
-                (task.resourceUsage.estimatedCost + tokensDelta * 0.000002).toFixed(2)
-              ),
+              ...run.resourceUsage,
+              gpu: Math.min(98, run.resourceUsage.gpu + (Math.random() > 0.7 ? 2 : -1)),
+              vram: Math.min(95, run.resourceUsage.vram + (Math.random() > 0.6 ? 1 : 0)),
+              tokensProcessed: run.resourceUsage.tokensProcessed + tokensDelta,
+              estimatedCost: Number((run.resourceUsage.estimatedCost + tokensDelta * 0.000002).toFixed(2)),
             },
           };
-        })
-      );
+          return { ...task, runs: [nextRun, ...task.runs.slice(1)] };
+        });
+      });
     }, 1200);
 
     return () => window.clearInterval(interval);
@@ -801,6 +844,7 @@ export function LlmOpsProvider({ children }: { children: ReactNode }) {
     setDeleteExperimentTargetId,
     createExperiment,
     updateExperiment,
+    updateExperimentNotes,
     cloneExperiment,
     archiveExperiment,
     deleteExperiment,

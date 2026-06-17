@@ -14,12 +14,12 @@ export function DatasetWizardStepper({ steps, currentStep }: DatasetWizardSteppe
   const progress = ((currentStep + 1) / steps.length) * 100;
 
   return (
-    <div className="border-b border-[#e2e8f0] bg-[#fafafa] px-5 py-4">
+    <div className="border-b border-hairline bg-surface px-5 py-4">
       <div className="mb-2 flex items-center justify-between gap-2 text-[12px]">
-        <span className="text-[#5d5d5d]">
+        <span className="text-ink-soft">
           Step {currentStep + 1} of {steps.length}
         </span>
-        <span className="font-medium text-[#ff5001]">{steps[currentStep]}</span>
+        <span className="font-medium text-primary">{steps[currentStep]}</span>
       </div>
       <Progress value={progress} className="h-1" />
       <ol className="mt-4 hidden gap-0 sm:flex" aria-label="Wizard progress">
@@ -32,9 +32,9 @@ export function DatasetWizardStepper({ steps, currentStep }: DatasetWizardSteppe
                 <span
                   className={cn(
                     "grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold transition-colors",
-                    done && "bg-[#ff5001] text-white",
-                    active && "border-2 border-[#ff5001] bg-white text-[#ff5001]",
-                    !done && !active && "border border-[#e2e8f0] bg-white text-[#a1a1aa]"
+                    done && "bg-primary text-white",
+                    active && "border-2 border-primary bg-white text-primary",
+                    !done && !active && "border border-hairline bg-white text-ink-faint"
                   )}
                   aria-current={active ? "step" : undefined}
                 >
@@ -43,7 +43,7 @@ export function DatasetWizardStepper({ steps, currentStep }: DatasetWizardSteppe
                 <span
                   className={cn(
                     "hidden truncate text-[11px] font-medium lg:inline",
-                    active ? "text-[#ff5001]" : done ? "text-[#551d00]" : "text-[#a1a1aa]"
+                    active ? "text-primary" : done ? "text-ink" : "text-ink-faint"
                   )}
                 >
                   {label}
@@ -53,7 +53,7 @@ export function DatasetWizardStepper({ steps, currentStep }: DatasetWizardSteppe
                 <div
                   className={cn(
                     "mx-2 h-px min-w-[12px] flex-1",
-                    done ? "bg-[#ff5001]/40" : "bg-[#e2e8f0]"
+                    done ? "bg-primary/40" : "bg-hairline"
                   )}
                   aria-hidden
                 />

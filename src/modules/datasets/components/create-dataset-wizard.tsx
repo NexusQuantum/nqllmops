@@ -11,27 +11,47 @@ import {
   Globe,
   PenLine,
   Search,
-  X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { MockBadge } from "@/components/ui/mock-badge";
+import { MockBanner } from "@/components/ui/mock-banner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import { DatasetFormField } from "@/modules/datasets/components/dataset-form-field";
 import { DatasetWizardStepper } from "@/modules/datasets/components/dataset-wizard-stepper";
 import {
   WIZARD_STEPS,
-  datasetUi,
   panelClassName,
   searchFieldClassName,
-  selectClassName,
-  tableWrapClassName,
 } from "@/modules/datasets/constants/dataset-ui";
 import { getDefaultWizardValidation } from "@/modules/datasets/context/datasets-provider";
 import {
   DEFAULT_SCHEMA_MAPPING,
-  DEFAULT_VALIDATION_ISSUES,
   INVOICE_PREVIEW_ROWS,
 } from "@/modules/datasets/data/preview-rows";
 import { formatNumber, sourceLabel } from "@/modules/datasets/lib/utils";
@@ -120,12 +140,14 @@ export function CreateDatasetWizard({
 }: CreateDatasetWizardProps) {
   const defaults = getDefaultWizardValidation();
   const [step, setStep] = useState(0);
-  const [source, setSource] = useState<DatasetSource | null>("File Upload");
-  const [name, setName] = useState("Invoice Validation Dataset");
+  const [source, setSource] = useState<DatasetSource | null>(preset?.source ?? "File Upload");
+  const [name, setName] = useState(preset?.name ?? "Invoice Validation Dataset");
   const [description, setDescription] = useState(
-    "Fine-tuning examples for warehouse invoice validation."
+    preset?.description ?? "Fine-tuning examples for warehouse invoice validation."
   );
-  const [datasetType, setDatasetType] = useState<DatasetType>("Training Dataset");
+  const [datasetType, setDatasetType] = useState<DatasetType>(
+    preset?.datasetType ?? "Training Dataset"
+  );
   const [owner, setOwner] = useState("Erif");
   const [tags, setTags] = useState("invoice, validation, wms");
   const [accessLevel, setAccessLevel] = useState<AccessLevel>("Team");
@@ -164,16 +186,8 @@ export function CreateDatasetWizard({
 
   const pageSize = 5;
 
-  useEffect(() => {
-    if (!open) return;
-    setStep(0);
-    if (preset) {
-      if (preset.source) setSource(preset.source);
-      if (preset.datasetType) setDatasetType(preset.datasetType);
-      if (preset.name) setName(preset.name);
-      if (preset.description) setDescription(preset.description);
-    }
-  }, [open, preset]);
+  // State above is initialized from `preset`/defaults at mount — the parent
+  // remounts this wizard via `key`, so no reset effect is needed.
   const previewSlice = filteredPreview.slice(
     previewPage * pageSize,
     previewPage * pageSize + pageSize
@@ -238,33 +252,19 @@ export function CreateDatasetWizard({
   }
 
   return (
-    <>
-      <button
-        type="button"
-        className="fixed inset-0 z-50 bg-black/40"
-        aria-label="Close create dataset"
-        onClick={resetAndClose}
-      />
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4"
-        role="dialog"
-        aria-labelledby="create-dataset-title"
-        aria-modal="true"
-      >
-        <div className="flex h-[min(92vh,880px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-xl">
-          <header className="flex items-start justify-between gap-3 border-b border-[#e2e8f0] px-5 py-4">
-            <div className="min-w-0">
-              <h2 id="create-dataset-title" className={cn("text-[#ff5001]", datasetUi.section)}>
-                Create Dataset
-              </h2>
-              <p className={cn("mt-0.5", datasetUi.subheading)}>
-                Upload, connect, and validate a dataset for your LLM workflows.
-              </p>
-            </div>
-            <Button type="button" variant="ghost" size="icon" onClick={resetAndClose} aria-label="Close">
-              <X className="size-4" />
-            </Button>
-          </header>
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) resetAndClose();
+      }}
+    >
+      <DialogContent className="flex h-[min(92vh,880px)] w-full max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+        <DialogHeader className="border-b border-hairline px-5 py-4 text-left">
+          <DialogTitle className="text-primary">Create Dataset</DialogTitle>
+          <DialogDescription>
+            Upload, connect, and validate a dataset for your LLM workflows.
+          </DialogDescription>
+        </DialogHeader>
 
           <DatasetWizardStepper steps={WIZARD_STEPS} currentStep={step} />
 
@@ -282,23 +282,27 @@ export function CreateDatasetWizard({
                         "rounded-lg border p-4 text-left transition-colors",
                         opt.disabled && "cursor-not-allowed opacity-50",
                         source === opt.source
-                          ? "border-[#ff5001] bg-[#fff0e8]/40 shadow-[0_0_0_1px_rgba(255,80,1,0.2)]"
-                          : "border-[#e2e8f0] bg-white hover:border-[#ff5001]/25 hover:bg-[#fffaf7]"
+                          ? "border-primary bg-primary-soft/40 shadow-[0_0_0_1px_rgba(255,80,1,0.2)]"
+                          : "border-hairline bg-white hover:border-primary/25 hover:bg-primary-tint-2"
                       )}
                     >
-                      <opt.icon className="mb-2 size-5 text-[#ff5001]" />
-                      <p className="text-[14px] font-semibold text-[#551d00]">{opt.title}</p>
-                      <p className="mt-1 text-[12px] leading-4 text-[#5d5d5d]">{opt.description}</p>
+                      <opt.icon className="mb-2 size-5 text-primary" />
+                      <p className="text-[14px] font-semibold text-ink">{opt.title}</p>
+                      <p className="mt-1 text-[12px] leading-4 text-ink-soft">{opt.description}</p>
                       {opt.disabled ? (
-                        <span className="mt-2 inline-block rounded-full bg-[#f4f4f5] px-2 py-0.5 text-[10px] font-medium text-[#71717a]">
+                        <span className="mt-2 inline-block rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-ink-faint-strong">
                           Coming soon
+                        </span>
+                      ) : opt.source === "API" || opt.source === "Cloud Storage" ? (
+                        <span className="mt-2 inline-flex">
+                          <MockBadge label="No backend" />
                         </span>
                       ) : null}
                     </button>
                   ))}
                 </div>
                 {source === "Hugging Face" ? (
-                  <div className="rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">
+                  <div className="rounded-lg border border-warning-border bg-warning-soft-3 px-4 py-3 text-[13px] text-warning-strong">
                     Hugging Face import uses dedicated flow with{" "}
                     <code className="text-[12px]">path</code>, <code className="text-[12px]">name</code>
                     , <code className="text-[12px]">split</code>, and{" "}
@@ -319,40 +323,28 @@ export function CreateDatasetWizard({
                   />
                 </DatasetFormField>
                 <DatasetFormField label="Description" helper="What this dataset contains and how it will be used.">
-                  <textarea
+                  <Textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     rows={3}
-                    className={cn(selectClassName, "min-h-[72px] resize-y py-2")}
+                    className="min-h-[72px]"
                     placeholder="Brief description..."
                   />
                 </DatasetFormField>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <DatasetFormField label="Dataset Type" helper="Recommended workflows depend on type.">
-                    <select
+                    <WizardSelect
                       value={datasetType}
-                      onChange={(e) => setDatasetType(e.target.value as DatasetType)}
-                      className={selectClassName}
-                    >
-                      {DATASET_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(v) => setDatasetType(v as DatasetType)}
+                      options={DATASET_TYPES}
+                    />
                   </DatasetFormField>
                   <DatasetFormField label="Access Level" helper="Who can view and use this dataset.">
-                    <select
+                    <WizardSelect
                       value={accessLevel}
-                      onChange={(e) => setAccessLevel(e.target.value as AccessLevel)}
-                      className={selectClassName}
-                    >
-                      {ACCESS_LEVELS.map((a) => (
-                        <option key={a} value={a}>
-                          {a}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(v) => setAccessLevel(v as AccessLevel)}
+                      options={ACCESS_LEVELS}
+                    />
                   </DatasetFormField>
                 </div>
                 <DatasetFormField label="Owner" helper="Accountable for quality and access.">
@@ -366,11 +358,10 @@ export function CreateDatasetWizard({
                   />
                 </DatasetFormField>
                 <DatasetFormField label="Notes" helper="Optional internal notes.">
-                  <textarea
+                  <Textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     rows={2}
-                    className={cn(selectClassName, "resize-y py-2")}
                   />
                 </DatasetFormField>
               </div>
@@ -387,7 +378,7 @@ export function CreateDatasetWizard({
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="relative w-full max-w-sm">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#ff5001]/70" />
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary/70" />
                     <Input
                       value={previewSearch}
                       onChange={(e) => {
@@ -402,68 +393,65 @@ export function CreateDatasetWizard({
                     {Object.keys(visibleCols).map((col) => (
                       <label
                         key={col}
-                        className="flex cursor-pointer items-center gap-1.5 text-[12px] text-[#551d00]"
+                        className="flex cursor-pointer items-center gap-1.5 text-[12px] text-ink"
                       >
                         <input
                           type="checkbox"
                           checked={visibleCols[col]}
                           onChange={() => setVisibleCols((v) => ({ ...v, [col]: !v[col] }))}
-                          className="rounded border-input text-[#ff5001]"
+                          className="rounded border-input text-primary"
                         />
                         {col}
                       </label>
                     ))}
                   </div>
                 </div>
-                <div className={tableWrapClassName}>
-                  <table className="w-full min-w-[640px] text-left text-[13px]">
-                    <thead className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium text-[#5d5d5d]">
-                      <tr>
-                        {visibleCols.instruction ? <th className="px-3 py-2">instruction</th> : null}
-                        {visibleCols.input ? <th className="px-3 py-2">input</th> : null}
+                <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+                  <Table className="min-w-[640px] text-[13px]">
+                    <TableHeader>
+                      <TableRow className="bg-surface">
+                        {visibleCols.instruction ? <TableHead>instruction</TableHead> : null}
+                        {visibleCols.input ? <TableHead>input</TableHead> : null}
                         {visibleCols.expected_output ? (
-                          <th className="px-3 py-2">expected_output</th>
+                          <TableHead>expected_output</TableHead>
                         ) : null}
-                        {visibleCols.category ? <th className="px-3 py-2">category</th> : null}
-                        {visibleCols.source ? <th className="px-3 py-2">source</th> : null}
-                        {visibleCols.created_at ? <th className="px-3 py-2">created_at</th> : null}
-                      </tr>
-                    </thead>
-                    <tbody>
+                        {visibleCols.category ? <TableHead>category</TableHead> : null}
+                        {visibleCols.source ? <TableHead>source</TableHead> : null}
+                        {visibleCols.created_at ? <TableHead>created_at</TableHead> : null}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {previewSlice.map((row) => (
-                        <tr
+                        <TableRow
                           key={row.id}
-                          className={cn(
-                            "border-t border-[#f0f0f0]",
-                            row.hasIssue && "bg-[#fef2f2]/40"
-                          )}
+                          className={cn(row.hasIssue && "bg-danger-soft/40")}
                         >
                           {visibleCols.instruction ? (
-                            <td className="max-w-[200px] truncate px-3 py-2">
+                            <TableCell className="max-w-[200px] truncate">
                               {row.instruction || "—"}
-                            </td>
+                            </TableCell>
                           ) : null}
                           {visibleCols.input ? (
-                            <td className="max-w-[200px] truncate px-3 py-2">{row.input}</td>
+                            <TableCell className="max-w-[200px] truncate">{row.input}</TableCell>
                           ) : null}
                           {visibleCols.expected_output ? (
-                            <td className="max-w-[160px] truncate px-3 py-2">
+                            <TableCell className="max-w-[160px] truncate">
                               {row.expected_output}
-                            </td>
+                            </TableCell>
                           ) : null}
                           {visibleCols.category ? (
-                            <td className="px-3 py-2">{row.category}</td>
+                            <TableCell>{row.category}</TableCell>
                           ) : null}
-                          {visibleCols.source ? <td className="px-3 py-2">{row.source}</td> : null}
+                          {visibleCols.source ? <TableCell>{row.source}</TableCell> : null}
                           {visibleCols.created_at ? (
-                            <td className="px-3 py-2 text-[#5d5d5d]">
+                            <TableCell className="text-ink-soft">
                               {row.created_at.slice(0, 10)}
-                            </td>
+                            </TableCell>
                           ) : null}
-                        </tr>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
                 <div className="flex items-center justify-between text-[13px]">
                   <Button
@@ -476,7 +464,7 @@ export function CreateDatasetWizard({
                   >
                     Previous
                   </Button>
-                  <span className="text-[#5d5d5d]">
+                  <span className="text-ink-soft">
                     Page {previewPage + 1} of {previewPages}
                   </span>
                   <Button
@@ -496,7 +484,7 @@ export function CreateDatasetWizard({
             {step === 3 ? (
               <div className="space-y-4">
                 {missingRequired ? (
-                  <div className="flex items-center gap-2 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 py-2.5 text-[13px] text-[#b45309]">
+                  <div className="flex items-center gap-2 rounded-lg border border-warning-border bg-warning-soft-3 px-3 py-2.5 text-[13px] text-warning">
                     <AlertTriangle className="size-4 shrink-0" />
                     Map required fields: instruction and expected_output.
                   </div>
@@ -509,60 +497,76 @@ export function CreateDatasetWizard({
                     Reset Mapping
                   </Button>
                 </div>
-                <div className={tableWrapClassName}>
-                  <table className="w-full text-left text-[13px]">
-                    <thead className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium text-[#5d5d5d]">
-                      <tr>
-                        <th className="px-3 py-2">Dataset Column</th>
-                        <th className="px-3 py-2">Standard Field</th>
-                        <th className="px-3 py-2">Required</th>
-                        <th className="px-3 py-2">Type</th>
-                        <th className="px-3 py-2">Example</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+                  <Table className="text-[13px]">
+                    <TableHeader>
+                      <TableRow className="bg-surface">
+                        <TableHead>Dataset Column</TableHead>
+                        <TableHead>Standard Field</TableHead>
+                        <TableHead>Required</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Example</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {mapping.map((row, idx) => (
-                        <tr key={row.id} className="border-t border-[#f0f0f0]">
-                          <td className="px-3 py-2 font-medium text-[#551d00]">{row.datasetColumn}</td>
-                          <td className="px-3 py-2">
-                            <select
-                              value={row.standardField}
-                              onChange={(e) => {
+                        <TableRow key={row.id}>
+                          <TableCell className="font-medium text-ink">{row.datasetColumn}</TableCell>
+                          <TableCell>
+                            <Select
+                              items={[
+                                { value: "__none__", label: "— Unmapped —" },
+                                ...STANDARD_FIELDS.map((f) => ({ value: f, label: f })),
+                              ]}
+                              value={row.standardField || "__none__"}
+                              onValueChange={(picked) => {
+                                const value = (!picked || picked === "__none__"
+                                  ? ""
+                                  : picked) as StandardField | "";
                                 const next = [...mapping];
                                 next[idx] = {
                                   ...row,
-                                  standardField: e.target.value as StandardField | "",
-                                  mappingStatus: e.target.value ? "Mapped" : "Missing",
+                                  standardField: value,
+                                  mappingStatus: value ? "Mapped" : "Missing",
                                 };
                                 setMapping(next);
                               }}
-                              className={cn(selectClassName, "min-w-[160px]")}
                             >
-                              <option value="">— Unmapped —</option>
-                              {STANDARD_FIELDS.map((f) => (
-                                <option key={f} value={f}>
-                                  {f}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-3 py-2 text-[#5d5d5d]">
+                              <SelectTrigger className="w-[180px]">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="__none__">— Unmapped —</SelectItem>
+                                {STANDARD_FIELDS.map((f) => (
+                                  <SelectItem key={f} value={f}>
+                                    {f}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell className="text-ink-soft">
                             {row.required ? "Required" : "Optional"}
-                          </td>
-                          <td className="px-3 py-2 text-[#5d5d5d]">{row.dataType}</td>
-                          <td className="max-w-[180px] truncate px-3 py-2 text-[#5d5d5d]">
+                          </TableCell>
+                          <TableCell className="text-ink-soft">{row.dataType}</TableCell>
+                          <TableCell className="max-w-[180px] truncate text-ink-soft">
                             {row.exampleValue}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             ) : null}
 
             {step === 4 ? (
               <div className="space-y-4">
+                <MockBanner>
+                  Pemindaian kualitas otomatis (PII, konten toksik, quality score, deteksi
+                  duplikat/missing) belum ada di backend Transformer Lab — angka di bawah masih
+                  contoh (mock).
+                </MockBanner>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
                   {[
                     ["Total Rows", validation.summary.totalRows],
@@ -575,10 +579,10 @@ export function CreateDatasetWizard({
                     ["Quality", `${validation.summary.dataQualityScore}%`],
                   ].map(([label, val]) => (
                     <div key={String(label)} className={cn(panelClassName, "px-3 py-2.5")}>
-                      <p className="text-[10px] font-medium tracking-wide text-[#a1a1aa] uppercase">
+                      <p className="text-[10px] font-medium tracking-wide text-ink-faint uppercase">
                         {label}
                       </p>
-                      <p className="mt-0.5 text-base font-semibold tabular-nums text-[#ff5001]">
+                      <p className="mt-0.5 text-base font-semibold tabular-nums text-primary">
                         {typeof val === "number" ? formatNumber(val) : val}
                       </p>
                     </div>
@@ -593,35 +597,35 @@ export function CreateDatasetWizard({
                     )
                   )}
                 </div>
-                <div className={tableWrapClassName}>
-                  <table className="w-full text-left text-[13px]">
-                    <thead className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium text-[#5d5d5d]">
-                      <tr>
-                        <th className="px-3 py-2">Row</th>
-                        <th className="px-3 py-2">Issue Type</th>
-                        <th className="px-3 py-2">Column</th>
-                        <th className="px-3 py-2">Description</th>
-                        <th className="px-3 py-2">Severity</th>
-                        <th className="px-3 py-2">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+                  <Table className="text-[13px]">
+                    <TableHeader>
+                      <TableRow className="bg-surface">
+                        <TableHead>Row</TableHead>
+                        <TableHead>Issue Type</TableHead>
+                        <TableHead>Column</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Severity</TableHead>
+                        <TableHead>Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {validation.issues.map((issue) => (
-                        <tr key={issue.id} className="border-t border-[#f0f0f0]">
-                          <td className="px-3 py-2">{issue.rowNumber}</td>
-                          <td className="px-3 py-2">{issue.issueType}</td>
-                          <td className="px-3 py-2">{issue.column}</td>
-                          <td className="px-3 py-2">{issue.description}</td>
-                          <td className="px-3 py-2">{issue.severity}</td>
-                          <td className="px-3 py-2">{issue.action}</td>
-                        </tr>
+                        <TableRow key={issue.id}>
+                          <TableCell>{issue.rowNumber}</TableCell>
+                          <TableCell>{issue.issueType}</TableCell>
+                          <TableCell>{issue.column}</TableCell>
+                          <TableCell>{issue.description}</TableCell>
+                          <TableCell>{issue.severity}</TableCell>
+                          <TableCell>{issue.action}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
-                <p className="text-[13px] text-[#5d5d5d]">
+                <p className="text-[13px] text-ink-soft">
                   Status after validation:{" "}
-                  <strong className={validation.summary.invalidRows > 0 ? "text-[#b45309]" : "text-[#15803d]"}>
+                  <strong className={validation.summary.invalidRows > 0 ? "text-warning" : "text-success"}>
                     {validation.summary.invalidRows > 0 ? "Needs Review" : "Ready"}
                   </strong>
                 </p>
@@ -630,9 +634,9 @@ export function CreateDatasetWizard({
 
             {step === 5 ? (
               <div className="mx-auto max-w-lg space-y-4">
-                <Card className="border-[#e2e8f0] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+                <Card className="border-hairline shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base font-semibold text-[#ff5001]">
+                    <CardTitle className="text-base font-semibold text-primary">
                       Review before save
                     </CardTitle>
                   </CardHeader>
@@ -660,7 +664,7 @@ export function CreateDatasetWizard({
             ) : null}
           </div>
 
-          <footer className="flex flex-col gap-2 border-t border-[#e2e8f0] bg-[#fafafa] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <footer className="flex flex-col gap-2 border-t border-hairline bg-surface px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
             <Button
               type="button"
               variant="outline"
@@ -705,9 +709,33 @@ export function CreateDatasetWizard({
               </Button>
             )}
           </footer>
-        </div>
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function WizardSelect({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly string[];
+}) {
+  return (
+    <Select value={value} onValueChange={(next) => next != null && onChange(next)}>
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((opt) => (
+          <SelectItem key={opt} value={opt}>
+            {opt}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -722,8 +750,8 @@ function SummaryPill({
 }) {
   return (
     <div>
-      <p className="text-[10px] font-medium tracking-wide text-[#a1a1aa] uppercase">{label}</p>
-      <p className={cn("mt-0.5 text-sm font-semibold tabular-nums", warn ? "text-[#b45309]" : "text-[#ff5001]")}>
+      <p className="text-[10px] font-medium tracking-wide text-ink-faint uppercase">{label}</p>
+      <p className={cn("mt-0.5 text-sm font-semibold tabular-nums", warn ? "text-warning" : "text-primary")}>
         {value}
       </p>
     </div>
@@ -732,9 +760,9 @@ function SummaryPill({
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-[#f0f0f0] py-2.5 last:border-0">
-      <dt className="text-[#5d5d5d]">{label}</dt>
-      <dd className="text-right font-medium text-[#551d00]">{value}</dd>
+    <div className="flex justify-between gap-4 border-b border-surface-3 py-2.5 last:border-0">
+      <dt className="text-ink-soft">{label}</dt>
+      <dd className="text-right font-medium text-ink">{value}</dd>
     </div>
   );
 }

@@ -143,8 +143,9 @@ function updateDataset(
 }
 
 export function DatasetsProvider({ children }: { children: ReactNode }) {
-  const [datasets, setDatasets] = useState<Dataset[]>(initialDatasets);
-  const [hydrated, setHydrated] = useState(false);
+  const [datasets, setDatasets] = useState<Dataset[]>(() =>
+    mergeRagDefaults(loadDatasetsFromStorage(initialDatasets))
+  );
   const [filters, setFilters] = useState<DatasetFilters>(defaultFilters);
   const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(null);
   const [isCreateWizardOpen, setIsCreateWizardOpen] = useState(false);
@@ -162,14 +163,11 @@ export function DatasetsProvider({ children }: { children: ReactNode }) {
   const [hfImportError, setHfImportError] = useState<HuggingFaceImportErrorType | null>(null);
   const [isHfImporting, setIsHfImporting] = useState(false);
 
+  // Persist to localStorage on change. (Initial load is handled by the lazy
+  // useState initializer above — this provider only mounts client-side.)
   useEffect(() => {
-    setDatasets(mergeRagDefaults(loadDatasetsFromStorage(initialDatasets)));
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (hydrated) saveDatasetsToStorage(datasets);
-  }, [datasets, hydrated]);
+    saveDatasetsToStorage(datasets);
+  }, [datasets]);
 
   const getDatasetById = useCallback(
     (id: string) => datasets.find((d) => d.id === id),
@@ -697,7 +695,6 @@ export function DatasetsProvider({ children }: { children: ReactNode }) {
   );
 
   const reindexRagKnowledgeBase = useCallback(async (datasetId: string) => {
-    const now = new Date().toISOString();
     setDatasets((prev) =>
       updateDataset(prev, datasetId, (d) =>
         d.rag ? { ...d, rag: { ...d.rag, indexStatus: "Indexing" } } : d

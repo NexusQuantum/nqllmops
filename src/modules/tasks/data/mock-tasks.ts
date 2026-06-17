@@ -1,4 +1,17 @@
-import type { AITask } from "@/modules/tasks/types";
+import type {
+  ComputeTarget,
+  EnginePlugin,
+  OutputStatus,
+  Task,
+  TaskArtifact,
+  TaskHyperparameters,
+  TaskLogEntry,
+  TaskPriority,
+  TaskResourceUsage,
+  TaskStatus,
+  TaskTimelineStep,
+  TaskType,
+} from "@/modules/tasks/types";
 
 import { getExperimentById } from "@/modules/tasks/data/mock-experiments";
 import { buildDefaultTimeline, defaultHyperparameters } from "@/modules/tasks/lib/utils";
@@ -6,7 +19,40 @@ import { buildDefaultTimeline, defaultHyperparameters } from "@/modules/tasks/li
 const now = Date.now();
 const hours = (h: number) => new Date(now - h * 3600_000).toISOString();
 
-function linkExperiment(experimentId: string): Pick<AITask, "experimentId" | "experimentName"> {
+/**
+ * Flat seed shape (config + one execution) kept for readability. We split each
+ * seed into a Task template + its first run via {@link toTask} below.
+ */
+type TaskSeed = {
+  id: string;
+  name: string;
+  type: TaskType;
+  experimentId: string;
+  experimentName: string;
+  status: TaskStatus;
+  progress: number;
+  computeTarget: ComputeTarget;
+  engine: EnginePlugin;
+  createdAt: string;
+  startedAt?: string;
+  finishedAt?: string;
+  durationMs: number;
+  outputStatus: OutputStatus;
+  description: string;
+  owner: string;
+  priority: TaskPriority;
+  baseModel: string;
+  dataset: string;
+  gpuRequired: number;
+  runtime: string;
+  hyperparameters: TaskHyperparameters;
+  logs: TaskLogEntry[];
+  artifacts: TaskArtifact[];
+  resourceUsage: TaskResourceUsage;
+  timeline: TaskTimelineStep[];
+};
+
+function linkExperiment(experimentId: string): Pick<TaskSeed, "experimentId" | "experimentName"> {
   const experiment = getExperimentById(experimentId);
   return {
     experimentId,
@@ -14,7 +60,7 @@ function linkExperiment(experimentId: string): Pick<AITask, "experimentId" | "ex
   };
 }
 
-export const initialMockTasks: AITask[] = [
+const seeds: TaskSeed[] = [
   {
     id: "task-wms-ft",
     name: "Fine-tune WMS Assistant using Llama 3.1",
@@ -362,7 +408,7 @@ export const initialMockTasks: AITask[] = [
     resourceUsage: { gpu: 0, vram: 0, cpu: 42, memory: 36, tokensProcessed: 0, estimatedCost: 0.12 },
     timeline: buildDefaultTimeline().map((s, i) =>
       i <= 2 ? { ...s, status: i < 2 ? "completed" : "active" } : s
-    ) as AITask["timeline"],
+    ) as TaskTimelineStep[],
   },
   {
     id: "task-rag-index-wms",
@@ -530,3 +576,51 @@ export const initialMockTasks: AITask[] = [
     timeline: buildDefaultTimeline().map((s) => ({ ...s, status: "completed" as const })),
   },
 ];
+
+/** Split a flat seed into a Task template + (optionally) its first run. */
+function toTask(seed: TaskSeed): Task {
+  const task: Task = {
+    id: seed.id,
+    name: seed.name,
+    type: seed.type,
+    experimentId: seed.experimentId,
+    experimentName: seed.experimentName,
+    computeTarget: seed.computeTarget,
+    engine: seed.engine,
+    createdAt: seed.createdAt,
+    description: seed.description,
+    owner: seed.owner,
+    priority: seed.priority,
+    baseModel: seed.baseModel,
+    dataset: seed.dataset,
+    gpuRequired: seed.gpuRequired,
+    runtime: seed.runtime,
+    hyperparameters: seed.hyperparameters,
+    runs: [],
+  };
+
+  // A "Draft" seed is a template that has never run → no runs.
+  if (seed.status === "Draft") return task;
+
+  task.runs = [
+    {
+      id: `${seed.id}-run-1`,
+      taskId: seed.id,
+      attempt: 1,
+      status: seed.status,
+      progress: seed.progress,
+      createdAt: seed.createdAt,
+      startedAt: seed.startedAt,
+      finishedAt: seed.finishedAt,
+      durationMs: seed.durationMs,
+      outputStatus: seed.outputStatus,
+      logs: seed.logs,
+      artifacts: seed.artifacts,
+      resourceUsage: seed.resourceUsage,
+      timeline: seed.timeline,
+    },
+  ];
+  return task;
+}
+
+export const initialMockTasks: Task[] = seeds.map(toTask);

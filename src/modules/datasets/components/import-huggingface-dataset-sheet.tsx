@@ -10,7 +10,6 @@ import {
   Loader2,
   Search,
   ShieldAlert,
-  X,
   XCircle,
 } from "lucide-react";
 import { useEffect } from "react";
@@ -19,13 +18,35 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import {
   HF_IMPORT_STEPS,
   HF_IMPORT_VALIDATION_CHECKS,
   datasetUi,
   panelClassName,
-  selectClassName,
 } from "@/modules/datasets/constants/dataset-ui";
-import { formatDateTime, formatNumber } from "@/modules/datasets/lib/utils";
+import { formatNumber } from "@/modules/datasets/lib/utils";
 import type {
   HuggingFaceDatasetCatalogEntry,
   HuggingFaceImportConfig,
@@ -35,7 +56,6 @@ import type {
 import {
   ACCESS_LEVELS,
   DATASET_TYPES,
-  HF_IMPORT_MODES,
 } from "@/modules/datasets/types";
 import { fieldClassName } from "@/modules/tasks/constants/task-ui";
 import { cn } from "@/lib/utils";
@@ -163,7 +183,6 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
       description: entry.description,
       tags: entry.tags.slice(0, 5),
       trustRemoteCode: entry.requiresTrustRemoteCode,
-      streaming: c.importMode === "Streaming",
     }));
     setImportStep(2);
   };
@@ -182,33 +201,26 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
   const availableSplits = activeConfig?.splits ?? [];
 
   const tokenStatusColor: Record<HuggingFaceTokenStatus, string> = {
-    "Not Connected": "text-[#a1a1aa]",
-    Valid: "text-[#15803d]",
-    Invalid: "text-[#dc2626]",
-    Expired: "text-[#b45309]",
+    "Not Connected": "text-ink-faint",
+    Valid: "text-success",
+    Invalid: "text-danger",
+    Expired: "text-warning",
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/40" onClick={handleClose} aria-hidden />
-      <aside className="relative flex h-full w-full max-w-2xl flex-col bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div>
-            <h2 className={cn("text-[#ff5001]", datasetUi.section)}>Import from Hugging Face</h2>
-            <p className="text-[12px] text-[#5d5d5d]">
-              Step {importStep + 1} of {HF_IMPORT_STEPS.length}: {HF_IMPORT_STEPS[importStep]}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={isImporting}
-            className="text-[#a1a1aa] hover:text-[#551d00] disabled:opacity-50"
-            aria-label="Close"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+    <Sheet
+      open
+      onOpenChange={(next) => {
+        if (!next) handleClose();
+      }}
+    >
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
+        <SheetHeader className="border-b border-border px-4 py-3">
+          <SheetTitle className="text-primary">Import from Hugging Face</SheetTitle>
+          <SheetDescription>
+            Step {importStep + 1} of {HF_IMPORT_STEPS.length}: {HF_IMPORT_STEPS[importStep]}
+          </SheetDescription>
+        </SheetHeader>
 
         <div className="border-b border-border px-4 py-3">
           <div className="flex gap-1">
@@ -217,7 +229,7 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
                 key={step}
                 className={cn(
                   "h-1 flex-1 rounded-full transition-colors",
-                  i <= importStep ? "bg-[#ff5001]" : "bg-[#e5e7eb]"
+                  i <= importStep ? "bg-primary" : "bg-hairline-2"
                 )}
               />
             ))}
@@ -227,7 +239,7 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
         <div className="flex-1 overflow-y-auto p-4">
           {importStep === 0 ? (
             <div className="space-y-4">
-              <p className="text-[14px] text-[#5d5d5d]">
+              <p className="text-[14px] text-ink-soft">
                 Connect your Hugging Face account. Token is optional for public datasets. Required
                 for private or gated datasets (maps to <code className="text-[12px]">token</code> in{" "}
                 <code className="text-[12px]">load_dataset</code>).
@@ -293,21 +305,21 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
                   <div key={entry.repoId} className={cn(panelClassName, "p-4")}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-semibold text-[#ff5001]">{entry.datasetName}</h3>
-                        <p className="text-[12px] text-[#5d5d5d]">{entry.repoId}</p>
-                        <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-[#5d5d5d]">
+                        <h3 className="font-semibold text-primary">{entry.datasetName}</h3>
+                        <p className="text-[12px] text-ink-soft">{entry.repoId}</p>
+                        <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-ink-soft">
                           <span>{entry.author}</span>
                           <span>·</span>
                           <span>{entry.taskCategories.join(", ")}</span>
                           <AccessBadge access={entry.accessType} />
                         </div>
-                        <div className="mt-2 flex flex-wrap gap-3 text-[12px] text-[#5d5d5d]">
+                        <div className="mt-2 flex flex-wrap gap-3 text-[12px] text-ink-soft">
                           <span>License: {entry.license}</span>
                           <span>{formatNumber(entry.downloads)} downloads</span>
                           <span>{formatNumber(entry.likes)} likes</span>
                           <span>Size: {entry.sizeCategory}</span>
                         </div>
-                        <p className="mt-2 line-clamp-2 text-[12px] text-[#5d5d5d]">
+                        <p className="mt-2 line-clamp-2 text-[12px] text-ink-soft">
                           {entry.description}
                         </p>
                       </div>
@@ -343,7 +355,7 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
 
           {importStep === 3 && selectedCatalogEntry ? (
             <div className="space-y-4">
-              <p className="text-[13px] text-[#5d5d5d]">
+              <p className="text-[13px] text-ink-soft">
                 Configure import parameters matching Hugging Face{" "}
                 <code className="text-[12px]">datasets.load_dataset()</code>.
               </p>
@@ -356,61 +368,67 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
                   />
                 </ConfigField>
                 <ConfigField label="Dataset Type">
-                  <select
+                  <ConfigSelect
                     value={importConfig.datasetType}
-                    onChange={(e) =>
-                      setImportConfig((c) => ({
-                        ...c,
-                        datasetType: e.target.value as HuggingFaceImportConfig["datasetType"],
-                      }))
+                    onChange={(v) =>
+                      setImportConfig((c) => ({ ...c, datasetType: v as HuggingFaceImportConfig["datasetType"] }))
                     }
-                    className={selectClassName}
-                  >
-                    {DATASET_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                    options={DATASET_TYPES}
+                  />
                 </ConfigField>
                 <ConfigField label="path (repo_id)" hint="Repository ID on Hugging Face Hub">
                   <Input value={selectedCatalogEntry.repoId} readOnly className={fieldClassName} />
                 </ConfigField>
                 <ConfigField label="name (config)" hint="Config/subset name">
-                  <select
+                  <Select
+                    items={selectedCatalogEntry.configs.map((c) => ({
+                      value: c.name,
+                      label: c.default ? `${c.name} (default)` : c.name,
+                    }))}
                     value={importConfig.config}
-                    onChange={(e) => {
-                      const nextConfig = selectedCatalogEntry.configs.find(
-                        (c) => c.name === e.target.value
-                      );
+                    onValueChange={(next) => {
+                      if (next == null) return;
+                      const nextConfig = selectedCatalogEntry.configs.find((c) => c.name === next);
                       setImportConfig((c) => ({
                         ...c,
-                        config: e.target.value,
+                        config: next,
                         split: nextConfig?.splits[0]?.name ?? c.split,
                       }));
                     }}
-                    className={selectClassName}
                   >
-                    {selectedCatalogEntry.configs.map((c) => (
-                      <option key={c.name} value={c.name}>
-                        {c.name}
-                        {c.default ? " (default)" : ""}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {selectedCatalogEntry.configs.map((c) => (
+                        <SelectItem key={c.name} value={c.name}>
+                          {c.name}
+                          {c.default ? " (default)" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </ConfigField>
                 <ConfigField label="split" hint="Dataset split to load">
-                  <select
+                  <Select
+                    items={availableSplits.map((s) => ({
+                      value: s.name,
+                      label: `${s.name} (${formatNumber(s.numRows)} rows)`,
+                    }))}
                     value={importConfig.split}
-                    onChange={(e) => setImportConfig((c) => ({ ...c, split: e.target.value }))}
-                    className={selectClassName}
+                    onValueChange={(next) => next != null && setImportConfig((c) => ({ ...c, split: next }))}
                   >
-                    {availableSplits.map((s) => (
-                      <option key={s.name} value={s.name}>
-                        {s.name} ({formatNumber(s.numRows)} rows)
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableSplits.map((s) => (
+                        <SelectItem key={s.name} value={s.name}>
+                          {s.name} ({formatNumber(s.numRows)} rows)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </ConfigField>
                 <ConfigField label="revision" hint="Git revision (branch, tag, commit)">
                   <Input
@@ -420,43 +438,14 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
                     className={fieldClassName}
                   />
                 </ConfigField>
-                <ConfigField label="Import Mode">
-                  <select
-                    value={importConfig.importMode}
-                    onChange={(e) => {
-                      const mode = e.target.value as HuggingFaceImportConfig["importMode"];
-                      setImportConfig((c) => ({
-                        ...c,
-                        importMode: mode,
-                        streaming: mode === "Streaming",
-                      }));
-                    }}
-                    className={selectClassName}
-                  >
-                    {HF_IMPORT_MODES.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </ConfigField>
                 <ConfigField label="Access Level">
-                  <select
+                  <ConfigSelect
                     value={importConfig.accessLevel}
-                    onChange={(e) =>
-                      setImportConfig((c) => ({
-                        ...c,
-                        accessLevel: e.target.value as HuggingFaceImportConfig["accessLevel"],
-                      }))
+                    onChange={(v) =>
+                      setImportConfig((c) => ({ ...c, accessLevel: v as HuggingFaceImportConfig["accessLevel"] }))
                     }
-                    className={selectClassName}
-                  >
-                    {ACCESS_LEVELS.map((a) => (
-                      <option key={a} value={a}>
-                        {a}
-                      </option>
-                    ))}
-                  </select>
+                    options={ACCESS_LEVELS}
+                  />
                 </ConfigField>
                 <ConfigField label="Owner">
                   <Input
@@ -483,73 +472,71 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
               </div>
 
               <div className="flex flex-wrap gap-4">
-                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[#551d00]">
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink">
                   <input
                     type="checkbox"
                     checked={importConfig.streaming}
                     onChange={(e) =>
                       setImportConfig((c) => ({ ...c, streaming: e.target.checked }))
                     }
-                    className="rounded border-input text-[#ff5001]"
+                    className="rounded border-input text-primary"
                   />
                   streaming
                 </label>
-                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[#551d00]">
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink">
                   <input
                     type="checkbox"
                     checked={importConfig.trustRemoteCode}
                     onChange={(e) =>
                       setImportConfig((c) => ({ ...c, trustRemoteCode: e.target.checked }))
                     }
-                    className="rounded border-input text-[#ff5001]"
+                    className="rounded border-input text-primary"
                   />
                   trust_remote_code
                 </label>
               </div>
 
               <ConfigField label="Description">
-                <textarea
+                <Textarea
                   value={importConfig.description}
                   onChange={(e) => setImportConfig((c) => ({ ...c, description: e.target.value }))}
                   rows={2}
-                  className={cn(selectClassName, "min-h-[60px] resize-y py-2")}
+                  className="min-h-[60px]"
                 />
               </ConfigField>
 
               {activeConfig ? (
                 <div className={cn(panelClassName, "p-4")}>
-                  <h4 className="text-[13px] font-semibold text-[#551d00]">Schema features</h4>
-                  <div className="mt-2 overflow-x-auto">
-                    <table className="w-full text-left text-[12px]">
-                      <thead>
-                        <tr className="text-[#5d5d5d]">
-                          <th className="py-1 pr-3">Column</th>
-                          <th className="py-1 pr-3">dtype</th>
-                          <th className="py-1">Example</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {activeConfig.features.map((f) => (
-                          <tr key={f.name} className="border-t border-[#f0f0f0]">
-                            <td className="py-1.5 pr-3 font-medium text-[#551d00]">{f.name}</td>
-                            <td className="py-1.5 pr-3 text-[#5d5d5d]">{f.dtype}</td>
-                            <td className="max-w-[200px] truncate py-1.5 text-[#5d5d5d]">
-                              {f.example ?? "—"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <h4 className="text-[13px] font-semibold text-ink">Schema features</h4>
+                  <Table className="mt-2 text-[12px]">
+                    <TableHeader>
+                      <TableRow className="text-ink-soft">
+                        <TableHead>Column</TableHead>
+                        <TableHead>dtype</TableHead>
+                        <TableHead>Example</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {activeConfig.features.map((f) => (
+                        <TableRow key={f.name}>
+                          <TableCell className="font-medium text-ink">{f.name}</TableCell>
+                          <TableCell className="text-ink-soft">{f.dtype}</TableCell>
+                          <TableCell className="max-w-[200px] truncate text-ink-soft">
+                            {f.example ?? "—"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               ) : null}
 
               <div className={cn(panelClassName, "p-4")}>
-                <h4 className="text-[13px] font-semibold text-[#551d00]">Pre-import validation</h4>
+                <h4 className="text-[13px] font-semibold text-ink">Pre-import validation</h4>
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                   {HF_IMPORT_VALIDATION_CHECKS.map((check) => (
-                    <li key={check} className="flex items-center gap-2 text-[13px] text-[#5d5d5d]">
-                      <CheckCircle2 className="size-4 text-[#22c55e]" />
+                    <li key={check} className="flex items-center gap-2 text-[13px] text-ink-soft">
+                      <CheckCircle2 className="size-4 text-success-solid" />
                       {check}
                     </li>
                   ))}
@@ -571,20 +558,20 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
                 <>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-[13px]">
-                      <span className="font-medium text-[#551d00]">
+                      <span className="font-medium text-ink">
                         {importCurrentStep || "Starting import..."}
                       </span>
-                      <span className="tabular-nums text-[#5d5d5d]">{importProgress}%</span>
+                      <span className="tabular-nums text-ink-soft">{importProgress}%</span>
                     </div>
                     <Progress value={importProgress} />
                   </div>
                   {isImporting ? (
-                    <div className="flex items-center gap-2 text-[13px] text-[#5d5d5d]">
-                      <Loader2 className="size-4 animate-spin text-[#ff5001]" />
+                    <div className="flex items-center gap-2 text-[13px] text-ink-soft">
+                      <Loader2 className="size-4 animate-spin text-primary" />
                       Import in progress...
                     </div>
                   ) : importProgress === 100 ? (
-                    <div className="flex items-center gap-2 rounded-lg bg-[#ecfdf3] p-4 text-[13px] text-[#15803d]">
+                    <div className="flex items-center gap-2 rounded-lg bg-success-soft p-4 text-[13px] text-success">
                       <CheckCircle2 className="size-5" />
                       Import completed successfully.
                     </div>
@@ -635,8 +622,33 @@ export function ImportHuggingFaceDatasetSheet(props: ImportHuggingFaceDatasetShe
             ) : null}
           </div>
         </div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function ConfigSelect({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly string[];
+}) {
+  return (
+    <Select value={value} onValueChange={(next) => next != null && onChange(next)}>
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((opt) => (
+          <SelectItem key={opt} value={opt}>
+            {opt}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -646,7 +658,7 @@ function PreviewSection({ entry }: { entry: HuggingFaceDatasetCatalogEntry }) {
 
   return (
     <div className={cn(panelClassName, "space-y-3 p-4")}>
-      <h3 className="font-semibold text-[#ff5001]">{entry.datasetName}</h3>
+      <h3 className="font-semibold text-primary">{entry.datasetName}</h3>
       <dl className="grid gap-2 text-[13px] sm:grid-cols-2">
         <Meta label="path (repo_id)" value={entry.repoId} />
         <Meta label="Author" value={entry.author} />
@@ -658,23 +670,23 @@ function PreviewSection({ entry }: { entry: HuggingFaceDatasetCatalogEntry }) {
         <Meta label="Downloads" value={formatNumber(entry.downloads)} />
       </dl>
       <div>
-        <p className="text-[12px] font-medium text-[#5d5d5d]">Available configs & splits</p>
-        <ul className="mt-1 space-y-1 text-[12px] text-[#5d5d5d]">
+        <p className="text-[12px] font-medium text-ink-soft">Available configs & splits</p>
+        <ul className="mt-1 space-y-1 text-[12px] text-ink-soft">
           {entry.configs.map((c) => (
             <li key={c.name}>
-              <strong className="text-[#551d00]">{c.name}</strong>:{" "}
+              <strong className="text-ink">{c.name}</strong>:{" "}
               {c.splits.map((s) => `${s.name} (${formatNumber(s.numRows)})`).join(", ")}
             </li>
           ))}
         </ul>
       </div>
       <div>
-        <p className="text-[12px] font-medium text-[#5d5d5d]">Features ({defaultConfig.name})</p>
+        <p className="text-[12px] font-medium text-ink-soft">Features ({defaultConfig.name})</p>
         <div className="mt-1 flex flex-wrap gap-1">
           {defaultConfig.features.map((f) => (
             <span
               key={f.name}
-              className="rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-medium text-[#c2410c]"
+              className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-medium text-primary-strong"
             >
               {f.name}: {f.dtype}
             </span>
@@ -685,7 +697,7 @@ function PreviewSection({ entry }: { entry: HuggingFaceDatasetCatalogEntry }) {
         href={`https://huggingface.co/datasets/${entry.repoId}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-[13px] text-[#ff5001] hover:underline"
+        className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
       >
         View on Hugging Face
         <ExternalLink className="size-3.5" />
@@ -697,8 +709,8 @@ function PreviewSection({ entry }: { entry: HuggingFaceDatasetCatalogEntry }) {
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11px] font-medium text-[#a1a1aa] uppercase">{label}</dt>
-      <dd className="text-[#551d00]">{value}</dd>
+      <dt className="text-[11px] font-medium text-ink-faint uppercase">{label}</dt>
+      <dd className="text-ink">{value}</dd>
     </div>
   );
 }
@@ -715,7 +727,7 @@ function ConfigField({
   return (
     <label className="block space-y-1">
       <span className={datasetUi.label}>{label}</span>
-      {hint ? <span className="block text-[11px] text-[#a1a1aa]">{hint}</span> : null}
+      {hint ? <span className="block text-[11px] text-ink-faint">{hint}</span> : null}
       {children}
     </label>
   );
@@ -724,10 +736,10 @@ function ConfigField({
 function AccessBadge({ access }: { access: string }) {
   const styles =
     access === "Gated"
-      ? "bg-[#fef3c7] text-[#b45309]"
+      ? "bg-warning-soft-2 text-warning"
       : access === "Private"
-        ? "bg-[#fef2f2] text-[#dc2626]"
-        : "bg-[#ecfdf3] text-[#15803d]";
+        ? "bg-danger-soft text-danger"
+        : "bg-success-soft text-success";
   return (
     <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", styles)}>{access}</span>
   );
@@ -743,11 +755,11 @@ function WarningBanner({
   message: string;
 }) {
   return (
-    <div className="flex gap-3 rounded-lg border border-[#fde68a] bg-[#fffbeb] p-3">
-      <Icon className="size-5 shrink-0 text-[#b45309]" />
+    <div className="flex gap-3 rounded-lg border border-warning-border bg-warning-soft-3 p-3">
+      <Icon className="size-5 shrink-0 text-warning" />
       <div>
-        <p className="text-[13px] font-semibold text-[#b45309]">{title}</p>
-        <p className="text-[12px] text-[#92400e]">{message}</p>
+        <p className="text-[13px] font-semibold text-warning">{title}</p>
+        <p className="text-[12px] text-warning-strong">{message}</p>
       </div>
     </div>
   );
@@ -765,13 +777,13 @@ function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] p-4">
+    <div className="rounded-lg border border-danger-border bg-danger-soft p-4">
       <div className="flex gap-3">
-        <XCircle className="size-5 shrink-0 text-[#dc2626]" />
+        <XCircle className="size-5 shrink-0 text-danger" />
         <div className="space-y-2">
-          <p className="text-[14px] font-semibold text-[#dc2626]">{title}</p>
-          <p className="text-[13px] text-[#7f1d1d]">{explanation}</p>
-          <p className="text-[12px] text-[#991b1b]">{action}</p>
+          <p className="text-[14px] font-semibold text-danger">{title}</p>
+          <p className="text-[13px] text-danger-strong-2">{explanation}</p>
+          <p className="text-[12px] text-danger-strong">{action}</p>
           {onRetry ? (
             <Button type="button" size="sm" variant="outline" onClick={onRetry}>
               Retry

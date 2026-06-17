@@ -25,7 +25,6 @@ export function TasksPage() {
     setSelectedTaskId,
     isCreateOpen,
     setIsCreateOpen,
-    openCreateTask,
     createTaskPresetExperimentId,
     createTask,
     startTask,
@@ -43,7 +42,7 @@ export function TasksPage() {
     <div className="min-w-0 w-full space-y-4">
       <div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className={cn("text-[#ff5001]", taskUi.title)}>Tasks</h1>
+          <h1 className={cn("text-primary", taskUi.title)}>Tasks</h1>
           <p className={cn("mt-1 max-w-2xl", taskUi.subheading)}>
             Manage AI jobs, training runs, evaluations, inference tasks, and model operations.
           </p>
@@ -63,11 +62,11 @@ export function TasksPage() {
       />
 
       {showFilteredEmpty ? (
-        <div className="rounded-lg border border-dashed border-border p-8 text-center text-[14px] text-[#5d5d5d]">
+        <div className="rounded-lg border border-dashed border-border p-8 text-center text-[14px] text-ink-soft">
           No tasks match your filters.{" "}
           <button
             type="button"
-            className="font-medium text-[#ff5001] hover:underline"
+            className="font-medium text-primary hover:underline"
             onClick={resetFilters}
           >
             Reset filters
@@ -88,6 +87,7 @@ export function TasksPage() {
       )}
 
       <CreateTaskSheet
+        key={isCreateOpen ? "create-task-open" : "create-task-closed"}
         open={isCreateOpen}
         experiments={experiments}
         defaultExperimentId={createTaskPresetExperimentId}

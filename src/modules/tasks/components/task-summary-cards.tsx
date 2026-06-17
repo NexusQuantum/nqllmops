@@ -10,31 +10,34 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { taskUi } from "@/modules/tasks/constants/task-ui";
-import { activeGpuUsage, averageDurationMs, formatDuration } from "@/modules/tasks/lib/utils";
-import type { AITask } from "@/modules/tasks/types";
+import { activeGpuUsage, averageDurationMs, formatDuration, taskStatus } from "@/modules/tasks/lib/utils";
+import type { Task } from "@/modules/tasks/types";
 import { cn } from "@/lib/utils";
 
 type TaskSummaryCardsProps = {
-  tasks: AITask[];
+  tasks: Task[];
 };
 
 export function TaskSummaryCards({ tasks }: TaskSummaryCardsProps) {
   const total = tasks.length;
-  const running = tasks.filter((t) => t.status === "Running" || t.status === "Retrying").length;
-  const queued = tasks.filter((t) => t.status === "Queued").length;
-  const completed = tasks.filter((t) => t.status === "Completed").length;
-  const failed = tasks.filter((t) => t.status === "Failed").length;
+  const running = tasks.filter((t) => {
+    const s = taskStatus(t);
+    return s === "Running" || s === "Retrying";
+  }).length;
+  const queued = tasks.filter((t) => taskStatus(t) === "Queued").length;
+  const completed = tasks.filter((t) => taskStatus(t) === "Completed").length;
+  const failed = tasks.filter((t) => taskStatus(t) === "Failed").length;
   const avgDuration = formatDuration(averageDurationMs(tasks));
   const gpuUsage = activeGpuUsage(tasks);
 
   const cards = [
-    { label: "Total Tasks", value: String(total), icon: Layers, tint: "bg-[#fff0e8] text-[#ff5001]" },
-    { label: "Running", value: String(running), icon: PlayCircle, tint: "bg-[#fff7e6] text-[#b45309]" },
-    { label: "Queued", value: String(queued), icon: ListOrdered, tint: "bg-[#eff6ff] text-[#2563eb]" },
-    { label: "Completed", value: String(completed), icon: CheckCircle2, tint: "bg-[#ecfdf3] text-[#15803d]" },
-    { label: "Failed", value: String(failed), icon: XCircle, tint: "bg-[#fef2f2] text-[#dc2626]" },
-    { label: "Avg Duration", value: avgDuration, icon: Clock, tint: "bg-[#f5f3ff] text-[#7c3aed]" },
-    { label: "Active GPU", value: `${gpuUsage}%`, icon: Cpu, tint: "bg-[#ecfdf3] text-[#34c759]" },
+    { label: "Total Tasks", value: String(total), icon: Layers, tint: "bg-primary-soft text-primary" },
+    { label: "Running", value: String(running), icon: PlayCircle, tint: "bg-warning-soft text-warning" },
+    { label: "Queued", value: String(queued), icon: ListOrdered, tint: "bg-info-soft text-info" },
+    { label: "Completed", value: String(completed), icon: CheckCircle2, tint: "bg-success-soft text-success" },
+    { label: "Failed", value: String(failed), icon: XCircle, tint: "bg-danger-soft text-danger" },
+    { label: "Avg Duration", value: avgDuration, icon: Clock, tint: "bg-purple-soft text-purple" },
+    { label: "Active GPU", value: `${gpuUsage}%`, icon: Cpu, tint: "bg-success-soft text-success-bright" },
   ];
 
   return (
@@ -43,14 +46,14 @@ export function TaskSummaryCards({ tasks }: TaskSummaryCardsProps) {
         <Card key={card.label} className="shadow-[0_1px_2px_rgba(0,0,0,0.1)]">
           <CardHeader className="pb-1">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-[13px] font-medium text-[#5d5d5d]">{card.label}</CardTitle>
+              <CardTitle className="text-[13px] font-medium text-ink-soft">{card.label}</CardTitle>
               <div className={cn("rounded p-1", card.tint)}>
                 <card.icon className="size-4" aria-hidden />
               </div>
             </div>
           </CardHeader>
           <CardContent className="pt-0">
-            <p className={cn("text-[#ff5001]", taskUi.metric)}>{card.value}</p>
+            <p className={cn("text-primary", taskUi.metric)}>{card.value}</p>
           </CardContent>
         </Card>
       ))}

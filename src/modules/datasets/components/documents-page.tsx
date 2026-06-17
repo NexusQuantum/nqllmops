@@ -114,9 +114,9 @@ export function DocumentsPage({ onNavigate }: DocumentsPageProps) {
   return (
     <>
       <div className="min-w-0 w-full space-y-4">
-        <div className="flex flex-col gap-4 border-b border-[#e2e8f0] pb-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-4 border-b border-hairline pb-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className={cn("text-[#ff5001]", documentsUi.title)}>Documents</h1>
+            <h1 className={cn("text-primary", documentsUi.title)}>Documents</h1>
             <p className={cn("mt-1 max-w-2xl", documentsUi.subheading)}>
               Upload, organize, and index source files for your knowledge bases. Ready content
               powers Q&amp;A in Interact and quality measurement in Evals.
@@ -155,16 +155,16 @@ export function DocumentsPage({ onNavigate }: DocumentsPageProps) {
           <EmptyState onCreate={() => setIsCreateKbOpen(true)} />
         ) : (
           <Tabs value={listTab} onValueChange={(v) => setListTab(v as typeof listTab)}>
-            <TabsList className="h-auto w-full justify-start gap-1 rounded-lg border border-[#e2e8f0] bg-[#fafafa] p-1">
+            <TabsList className="h-auto w-full justify-start gap-1 rounded-lg border border-hairline bg-surface p-1">
               <TabsTrigger value="all-documents" className="text-[13px]">
                 All documents
-                <span className="ml-1.5 rounded-full bg-white px-1.5 py-0.5 text-[11px] tabular-nums text-[#5d5d5d]">
+                <span className="ml-1.5 rounded-full bg-white px-1.5 py-0.5 text-[11px] tabular-nums text-ink-soft">
                   {allDocuments.length}
                 </span>
               </TabsTrigger>
               <TabsTrigger value="knowledge-bases" className="text-[13px]">
                 Knowledge bases
-                <span className="ml-1.5 rounded-full bg-white px-1.5 py-0.5 text-[11px] tabular-nums text-[#5d5d5d]">
+                <span className="ml-1.5 rounded-full bg-white px-1.5 py-0.5 text-[11px] tabular-nums text-ink-soft">
                   {ragKnowledgeBases.length}
                 </span>
               </TabsTrigger>
@@ -173,7 +173,7 @@ export function DocumentsPage({ onNavigate }: DocumentsPageProps) {
             <TabsContent value="all-documents" className="mt-4">
               {showFilteredEmpty ? (
                 <div className="rounded-lg border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
-                  <p className="text-[14px] text-[#5d5d5d]">No documents match your filters.</p>
+                  <p className="text-[14px] text-ink-soft">No documents match your filters.</p>
                   <Button
                     type="button"
                     variant="outline"
@@ -221,6 +221,7 @@ export function DocumentsPage({ onNavigate }: DocumentsPageProps) {
       />
 
       <CreateDatasetWizard
+        key={isCreateKbOpen ? "create-kb-open" : "create-kb-closed"}
         open={isCreateKbOpen}
         onClose={() => setIsCreateKbOpen(false)}
         onSave={(input) => {
@@ -243,9 +244,9 @@ export function DocumentsPage({ onNavigate }: DocumentsPageProps) {
 function EmptyState({ onCreate }: { onCreate: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 px-6 py-16 text-center">
-      <FolderOpen className="size-10 text-[#ff5001]/60" />
-      <h2 className="mt-4 text-lg font-semibold text-[#ff5001]">Start your document library</h2>
-      <p className="mt-2 max-w-md text-[14px] text-[#5d5d5d]">
+      <FolderOpen className="size-10 text-primary/60" />
+      <h2 className="mt-4 text-lg font-semibold text-primary">Start your document library</h2>
+      <p className="mt-2 max-w-md text-[14px] text-ink-soft">
         Create a knowledge base, upload your files, and index them so your team can ask questions
         with confidence.
       </p>
@@ -276,10 +277,10 @@ function KnowledgeBaseCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <Database className="size-4 shrink-0 text-[#ff5001]" />
-            <h2 className="truncate font-semibold text-[#551d00]">{kb.name}</h2>
+            <Database className="size-4 shrink-0 text-primary" />
+            <h2 className="truncate font-semibold text-ink">{kb.name}</h2>
           </div>
-          <p className="mt-1 line-clamp-2 text-[13px] text-[#5d5d5d]">{kb.description}</p>
+          <p className="mt-1 line-clamp-2 text-[13px] text-ink-soft">{kb.description}</p>
         </div>
         <span
           className={cn(
@@ -299,13 +300,13 @@ function KnowledgeBaseCard({
       </div>
 
       {rag?.documents.slice(0, 2).map((doc) => (
-        <div key={doc.id} className="flex items-center gap-2 text-[12px] text-[#5d5d5d]">
+        <div key={doc.id} className="flex items-center gap-2 text-[12px] text-ink-soft">
           <FileText className="size-3.5 shrink-0" />
           <span className="truncate">{doc.name}</span>
         </div>
       ))}
 
-      <p className="text-[11px] text-[#a1a1aa]">
+      <p className="text-[11px] text-ink-faint">
         Last indexed: {rag?.lastIndexedAt ? formatDateTime(rag.lastIndexedAt) : "Not yet indexed"}
       </p>
 
@@ -334,8 +335,8 @@ function KnowledgeBaseCard({
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-border bg-white px-2 py-1.5">
-      <p className="text-[#a1a1aa]">{label}</p>
-      <p className="font-semibold tabular-nums text-[#ff5001]">{value}</p>
+      <p className="text-ink-faint">{label}</p>
+      <p className="font-semibold tabular-nums text-primary">{value}</p>
     </div>
   );
 }

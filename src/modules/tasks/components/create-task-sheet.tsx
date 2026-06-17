@@ -1,12 +1,27 @@
 "use client";
 
-import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
 import { defaultHyperparameters } from "@/modules/tasks/lib/utils";
-import { cn } from "@/lib/utils";
 import {
   COMPUTE_TARGETS,
   ENGINE_PLUGINS,
@@ -20,7 +35,7 @@ import {
   type TaskType,
 } from "@/modules/tasks/types";
 
-import { selectClassName, taskUi } from "@/modules/tasks/constants/task-ui";
+import { taskUi } from "@/modules/tasks/constants/task-ui";
 
 type CreateTaskSheetProps = {
   open: boolean;
@@ -38,9 +53,13 @@ export function CreateTaskSheet({
   onSubmit,
 }: CreateTaskSheetProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [form, setForm] = useState({
+  // Initialized fresh per open — the parent remounts this sheet via `key`.
+  const [form, setForm] = useState(() => ({
     name: "",
-    experimentId: "",
+    experimentId:
+      defaultExperimentId && experiments.some((e) => e.id === defaultExperimentId)
+        ? defaultExperimentId
+        : experiments[0]?.id ?? "",
     type: "Fine-tuning" as TaskType,
     description: "",
     baseModel: "meta-llama/Llama-3.1-8B-Instruct",
@@ -50,19 +69,7 @@ export function CreateTaskSheet({
     gpuRequired: 1,
     priority: "Medium" as TaskPriority,
     hyperparameters: { ...defaultHyperparameters },
-  });
-
-  useEffect(() => {
-    if (open && experiments.length > 0) {
-      setForm((f) => ({
-        ...f,
-        experimentId:
-          defaultExperimentId && experiments.some((e) => e.id === defaultExperimentId)
-            ? defaultExperimentId
-            : f.experimentId || experiments[0].id,
-      }));
-    }
-  }, [open, experiments, defaultExperimentId]);
+  }));
 
   if (!open) return null;
 
@@ -89,31 +96,20 @@ export function CreateTaskSheet({
   };
 
   return (
-    <>
-      <button
-        type="button"
-        className="fixed inset-0 z-50 bg-black/40"
-        aria-label="Close create task"
-        onClick={onClose}
-      />
-      <aside
-        className="fixed top-0 right-0 z-50 flex h-full w-full max-w-lg flex-col border-l border-border bg-white shadow-xl"
-        role="dialog"
-        aria-labelledby="create-task-title"
-      >
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <div>
-            <h2 id="create-task-title" className={cn("text-[#ff5001]", taskUi.section)}>
-              Create AI Task
-            </h2>
-            <p className={cn("mt-0.5", taskUi.subheading)}>
-              Configure and queue a new model operation job.
-            </p>
-          </div>
-          <Button type="button" variant="ghost" size="icon" onClick={onClose}>
-            <X className="size-4" />
-          </Button>
-        </div>
+    <Sheet
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-lg">
+        <SheetHeader className="border-b border-border px-5 py-4">
+          <SheetTitle className="text-primary">Create Task</SheetTitle>
+          <SheetDescription>
+            Define a reusable task (recipe). Saving queues its first run — you can run it again
+            anytime.
+          </SheetDescription>
+        </SheetHeader>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
@@ -127,78 +123,78 @@ export function CreateTaskSheet({
             </Field>
             <Field label="Experiment" required helper="Choose the experiment where this task belongs.">
               {experiments.length === 0 ? (
-                <p className="rounded-md border border-dashed border-border bg-[#fafafa] px-3 py-2 text-[13px] text-[#5d5d5d]">
+                <p className="rounded-md border border-dashed border-border bg-surface px-3 py-2 text-[13px] text-ink-soft">
                   Create an experiment first before creating a task.
                 </p>
               ) : (
-                <select
-                  className={selectClassName}
+                <Select
+                  items={experiments.map((e) => ({ value: e.id, label: e.name }))}
                   value={form.experimentId}
-                  onChange={(e) => setForm((f) => ({ ...f, experimentId: e.target.value }))}
-                  required
+                  onValueChange={(next) => next && setForm((f) => ({ ...f, experimentId: next }))}
                   disabled={experimentLocked}
-                  aria-label="Select experiment"
                 >
-                  <option value="" disabled>
-                    Select experiment
-                  </option>
-                  {experiments.map((experiment) => (
-                    <option key={experiment.id} value={experiment.id}>
-                      {experiment.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger aria-label="Select experiment" className="w-full">
+                    <SelectValue placeholder="Select experiment" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {experiments.map((experiment) => (
+                      <SelectItem key={experiment.id} value={experiment.id}>
+                        {experiment.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               )}
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Task Type">
-                <select
-                  className={selectClassName}
+                <Select
                   value={form.type}
-                  onChange={(e) => {
-                    const type = e.target.value as TaskType;
+                  onValueChange={(next) => {
+                    if (!next) return;
+                    const type = next as TaskType;
                     const engineByType: Partial<Record<TaskType, EnginePlugin>> = {
                       "RAG Indexing": "RAG Indexer",
                       "RAG QA Generation": "RAG QA Generator",
                       "Embedding Fine-tuning": "Embedding Trainer",
                       "RAG Evaluation": "RAG Evaluator",
                     };
-                    setForm((f) => ({
-                      ...f,
-                      type,
-                      engine: engineByType[type] ?? f.engine,
-                    }));
+                    setForm((f) => ({ ...f, type, engine: engineByType[type] ?? f.engine }));
                   }}
                 >
-                  {TASK_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TASK_TYPES.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {t}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
               <Field label="Priority">
-                <select
-                  className={selectClassName}
+                <Select
                   value={form.priority}
-                  onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      priority: e.target.value as (typeof TASK_PRIORITIES)[number],
-                    }))
-                  }
+                  onValueChange={(next) => next && setForm((f) => ({ ...f, priority: next as TaskPriority }))}
                 >
-                  {TASK_PRIORITIES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TASK_PRIORITIES.map((p) => (
+                      <SelectItem key={p} value={p}>
+                        {p}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
             </div>
             <Field label="Description">
-              <textarea
-                className={cn(selectClassName, "min-h-[72px] resize-y py-2")}
+              <Textarea
+                className="min-h-[72px]"
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 placeholder="What this AI job should accomplish..."
@@ -219,40 +215,38 @@ export function CreateTaskSheet({
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Processing engine">
-                <select
-                  className={selectClassName}
+                <Select
                   value={form.engine}
-                  onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      engine: e.target.value as (typeof ENGINE_PLUGINS)[number],
-                    }))
-                  }
+                  onValueChange={(next) => next && setForm((f) => ({ ...f, engine: next as EnginePlugin }))}
                 >
-                  {ENGINE_PLUGINS.map((eng) => (
-                    <option key={eng} value={eng}>
-                      {eng}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ENGINE_PLUGINS.map((eng) => (
+                      <SelectItem key={eng} value={eng}>
+                        {eng}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
               <Field label="Compute Target">
-                <select
-                  className={selectClassName}
+                <Select
                   value={form.computeTarget}
-                  onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      computeTarget: e.target.value as (typeof COMPUTE_TARGETS)[number],
-                    }))
-                  }
+                  onValueChange={(next) => next && setForm((f) => ({ ...f, computeTarget: next as ComputeTarget }))}
                 >
-                  {COMPUTE_TARGETS.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {COMPUTE_TARGETS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
             </div>
             <Field label="GPU Required">
@@ -261,22 +255,20 @@ export function CreateTaskSheet({
                 min={0}
                 max={8}
                 value={form.gpuRequired}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, gpuRequired: Number(e.target.value) || 0 }))
-                }
+                onChange={(e) => setForm((f) => ({ ...f, gpuRequired: Number(e.target.value) || 0 }))}
               />
             </Field>
 
             <button
               type="button"
               onClick={() => setShowAdvanced((v) => !v)}
-              className="text-[14px] font-medium text-[#ff5001] hover:underline"
+              className="text-[14px] font-medium text-primary hover:underline"
             >
               {showAdvanced ? "Hide" : "Show"} Advanced Configuration
             </button>
 
             {showAdvanced ? (
-              <div className="space-y-3 rounded-lg border border-border bg-[#fafafa] p-3">
+              <div className="space-y-3 rounded-lg border border-border bg-surface p-3">
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Epochs">
                     <Input
@@ -286,10 +278,7 @@ export function CreateTaskSheet({
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
-                          hyperparameters: {
-                            ...f.hyperparameters,
-                            epochs: Number(e.target.value),
-                          },
+                          hyperparameters: { ...f.hyperparameters, epochs: Number(e.target.value) },
                         }))
                       }
                     />
@@ -302,10 +291,7 @@ export function CreateTaskSheet({
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
-                          hyperparameters: {
-                            ...f.hyperparameters,
-                            batchSize: Number(e.target.value),
-                          },
+                          hyperparameters: { ...f.hyperparameters, batchSize: Number(e.target.value) },
                         }))
                       }
                     />
@@ -318,10 +304,7 @@ export function CreateTaskSheet({
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
-                          hyperparameters: {
-                            ...f.hyperparameters,
-                            learningRate: Number(e.target.value),
-                          },
+                          hyperparameters: { ...f.hyperparameters, learningRate: Number(e.target.value) },
                         }))
                       }
                     />
@@ -333,10 +316,7 @@ export function CreateTaskSheet({
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
-                          hyperparameters: {
-                            ...f.hyperparameters,
-                            maxToken: Number(e.target.value),
-                          },
+                          hyperparameters: { ...f.hyperparameters, maxToken: Number(e.target.value) },
                         }))
                       }
                     />
@@ -351,41 +331,33 @@ export function CreateTaskSheet({
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
-                          hyperparameters: {
-                            ...f.hyperparameters,
-                            temperature: Number(e.target.value),
-                          },
+                          hyperparameters: { ...f.hyperparameters, temperature: Number(e.target.value) },
                         }))
                       }
                     />
                   </Field>
                 </div>
-                <label className="flex items-center gap-2 text-[14px] text-[#551d00]">
-                  <input
-                    type="checkbox"
+                <label className="flex items-center gap-2 text-[14px] text-ink">
+                  <Checkbox
                     checked={form.hyperparameters.enableCheckpoint}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       setForm((f) => ({
                         ...f,
-                        hyperparameters: {
-                          ...f.hyperparameters,
-                          enableCheckpoint: e.target.checked,
-                        },
+                        hyperparameters: { ...f.hyperparameters, enableCheckpoint: checked === true },
                       }))
                     }
                   />
                   Enable Checkpoint
                 </label>
-                <label className="flex items-center gap-2 text-[14px] text-[#551d00]">
-                  <input
-                    type="checkbox"
+                <label className="flex items-center gap-2 text-[14px] text-ink">
+                  <Checkbox
                     checked={form.hyperparameters.enableEvaluationAfterRun}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       setForm((f) => ({
                         ...f,
                         hyperparameters: {
                           ...f.hyperparameters,
-                          enableEvaluationAfterRun: e.target.checked,
+                          enableEvaluationAfterRun: checked === true,
                         },
                       }))
                     }
@@ -396,17 +368,17 @@ export function CreateTaskSheet({
             ) : null}
           </div>
 
-          <div className="flex gap-2 border-t border-border px-5 py-4">
+          <SheetFooter className="flex-row gap-2 border-t border-border px-5 py-4">
             <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" className="flex-1" disabled={!canSubmit}>
               Create &amp; Queue
             </Button>
-          </div>
+          </SheetFooter>
         </form>
-      </aside>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -427,9 +399,8 @@ function Field({
         {label}
         {required ? " *" : ""}
       </span>
-      {helper ? <p className="text-[12px] leading-4 text-[#5d5d5d]">{helper}</p> : null}
+      {helper ? <p className="text-[12px] leading-4 text-ink-soft">{helper}</p> : null}
       {children}
     </label>
   );
 }
-

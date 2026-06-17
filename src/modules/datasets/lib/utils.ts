@@ -19,14 +19,14 @@ export const statusStyles: Record<
   ValidationStatus,
   { bg: string; text: string; dot: string }
 > = {
-  Draft: { bg: "bg-[#f4f4f5]", text: "text-[#52525b]", dot: "bg-[#a1a1aa]" },
-  Uploaded: { bg: "bg-[#eff6ff]", text: "text-[#1d4ed8]", dot: "bg-[#3b82f6]" },
-  Validating: { bg: "bg-[#fff7ed]", text: "text-[#c2410c]", dot: "bg-[#f59e0b]" },
-  "Needs Review": { bg: "bg-[#fef3c7]", text: "text-[#b45309]", dot: "bg-[#f59e0b]" },
-  Ready: { bg: "bg-[#ecfdf3]", text: "text-[#15803d]", dot: "bg-[#22c55e]" },
-  "In Use": { bg: "bg-[#f5f3ff]", text: "text-[#6d28d9]", dot: "bg-[#8b5cf6]" },
-  Archived: { bg: "bg-[#f4f4f5]", text: "text-[#71717a]", dot: "bg-[#a1a1aa]" },
-  Error: { bg: "bg-[#fef2f2]", text: "text-[#dc2626]", dot: "bg-[#ef4444]" },
+  Draft: { bg: "bg-surface-2", text: "text-ink-strong", dot: "bg-ink-faint" },
+  Uploaded: { bg: "bg-info-soft", text: "text-info-strong", dot: "bg-info-solid" },
+  Validating: { bg: "bg-primary-tint", text: "text-primary-strong", dot: "bg-warning-solid" },
+  "Needs Review": { bg: "bg-warning-soft-2", text: "text-warning", dot: "bg-warning-solid" },
+  Ready: { bg: "bg-success-soft", text: "text-success", dot: "bg-success-solid" },
+  "In Use": { bg: "bg-purple-soft", text: "text-purple-strong", dot: "bg-purple-solid" },
+  Archived: { bg: "bg-surface-2", text: "text-ink-faint-strong", dot: "bg-ink-faint" },
+  Error: { bg: "bg-danger-soft", text: "text-danger", dot: "bg-danger-solid" },
 };
 
 export function formatNumber(n: number): string {

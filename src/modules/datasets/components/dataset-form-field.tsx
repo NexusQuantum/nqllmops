@@ -18,9 +18,9 @@ export function DatasetFormField({
     <label className={cn("block space-y-1.5", className)}>
       <span className={datasetUi.label}>
         {label}
-        {required ? <span className="text-[#ff5001]"> *</span> : null}
+        {required ? <span className="text-primary"> *</span> : null}
       </span>
-      {helper ? <p className="text-[12px] leading-4 text-[#5d5d5d]">{helper}</p> : null}
+      {helper ? <p className="text-[12px] leading-4 text-ink-soft">{helper}</p> : null}
       {children}
     </label>
   );

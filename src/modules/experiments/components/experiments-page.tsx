@@ -62,6 +62,7 @@ export function ExperimentsPage() {
           onChangeStatus={(status) => changeExperimentStatus(selectedExperiment.id, status)}
         />
         <ExperimentFormSheet
+          key={editingExperiment?.id ?? "exp-edit-closed"}
           open={!!editingExperiment}
           mode="edit"
           experiment={editingExperiment}
@@ -89,7 +90,7 @@ export function ExperimentsPage() {
     <div className="min-w-0 w-full space-y-4">
       <div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className={cn("text-[#ff5001]", experimentUi.title)}>Experiments</h1>
+          <h1 className={cn("text-primary", experimentUi.title)}>Experiments</h1>
           <p className={cn("mt-1 max-w-2xl", experimentUi.subheading)}>
             Organize LLM experiments, model trials, datasets, and related AI tasks.
           </p>
@@ -140,6 +141,7 @@ export function ExperimentsPage() {
       )}
 
       <ExperimentFormSheet
+        key={isCreateOpen ? "exp-create-open" : "exp-create-closed"}
         open={isCreateOpen}
         mode="create"
         onClose={() => setIsCreateOpen(false)}
@@ -150,6 +152,7 @@ export function ExperimentsPage() {
       />
 
       <ExperimentFormSheet
+        key={editingExperiment?.id ?? "exp-edit-closed"}
         open={!!editingExperiment}
         mode="edit"
         experiment={editingExperiment}
@@ -187,8 +190,8 @@ function EmptyState({
 }) {
   return (
     <div className="rounded-lg border border-dashed border-border p-10 text-center">
-      <h3 className="text-base font-semibold text-[#ff5001]">{title}</h3>
-      <p className="mx-auto mt-2 max-w-md text-[14px] text-[#5d5d5d]">{description}</p>
+      <h3 className="text-base font-semibold text-primary">{title}</h3>
+      <p className="mx-auto mt-2 max-w-md text-[14px] text-ink-soft">{description}</p>
       <Button type="button" className="mt-4" onClick={onAction}>
         {actionLabel}
       </Button>

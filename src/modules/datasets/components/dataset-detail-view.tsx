@@ -6,7 +6,16 @@ import { useState } from "react";
 import { BreadcrumbNav } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MockBanner } from "@/components/ui/mock-banner";
 import { Progress } from "@/components/ui/progress";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DatasetDetailToolbar } from "@/modules/datasets/components/dataset-detail-toolbar";
 import { DatasetStatusBadge } from "@/modules/datasets/components/dataset-status-badge";
@@ -18,7 +27,6 @@ import {
   datasetUi,
   panelClassName,
   searchFieldClassName,
-  tableWrapClassName,
 } from "@/modules/datasets/constants/dataset-ui";
 import { INVOICE_PREVIEW_ROWS } from "@/modules/datasets/data/preview-rows";
 import {
@@ -94,7 +102,7 @@ export function DatasetDetailView({
 
   return (
     <article className="min-w-0 w-full space-y-3">
-      <header className="space-y-2 border-b border-[#e2e8f0] pb-3">
+      <header className="space-y-2 border-b border-hairline pb-3">
         <BreadcrumbNav
           items={[
             { label: "Dataset Library", onClick: onBack },
@@ -105,7 +113,7 @@ export function DatasetDetailView({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <DatasetStatusBadge status={dataset.validationStatus} />
-              <span className="rounded-full bg-[#f4f4f5] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#551d00]">
+              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium tabular-nums text-ink">
                 {dataset.currentVersion}
               </span>
               <h1 className={datasetUi.detailTitle}>{dataset.name}</h1>
@@ -121,7 +129,7 @@ export function DatasetDetailView({
       </header>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-lg border border-[#e2e8f0] bg-[#fafafa] p-1">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-lg border border-hairline bg-surface p-1">
           {DETAIL_TABS.filter((tab) => {
             if ("ragOnly" in tab && tab.ragOnly && !isRagKb) return false;
             if (tab.id === "huggingface" && dataset.source !== "Hugging Face") return false;
@@ -219,7 +227,7 @@ export function DatasetDetailView({
         <TabsContent value="preview" className="mt-4 space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full max-w-sm">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#ff5001]/70" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary/70" />
               <Input
                 value={previewSearch}
                 onChange={(e) => setPreviewSearch(e.target.value)}
@@ -264,6 +272,10 @@ export function DatasetDetailView({
         </TabsContent>
 
         <TabsContent value="validation" className="mt-4 space-y-4">
+          <MockBanner>
+            Validasi & skor kualitas otomatis (PII, konten toksik, quality score) belum ada di
+            backend Transformer Lab — angka di bawah masih contoh (mock).
+          </MockBanner>
           <MetricGrid
             items={[
               ["Quality Score", `${dataset.validationSummary.dataQualityScore}%`],
@@ -293,38 +305,38 @@ export function DatasetDetailView({
         </TabsContent>
 
         <TabsContent value="versions" className="mt-4">
-          <div className={tableWrapClassName}>
-            <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium text-[#5d5d5d]">
-                <tr>
-                  <th className="p-2">Version</th>
-                  <th className="p-2">Changes</th>
-                  <th className="p-2">Rows</th>
-                  <th className="p-2">Status</th>
-                  <th className="p-2">Quality</th>
-                  <th className="p-2">Created By</th>
-                  <th className="p-2">Date</th>
-                  <th className="p-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+            <Table className="text-[13px]">
+              <TableHeader>
+                <TableRow className="bg-surface">
+                  <TableHead>Version</TableHead>
+                  <TableHead>Changes</TableHead>
+                  <TableHead>Rows</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Quality</TableHead>
+                  <TableHead>Created By</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {dataset.versions.map((v) => (
-                  <tr key={v.id} className="border-t border-border">
-                    <td className="p-2 font-medium">
+                  <TableRow key={v.id}>
+                    <TableCell className="font-medium">
                       {v.version}
                       {v.isActive ? (
-                        <span className="ml-1 text-[11px] text-[#34c759]">(active)</span>
+                        <span className="ml-1 text-[11px] text-success-bright">(active)</span>
                       ) : null}
-                    </td>
-                    <td className="p-2">{v.changes}</td>
-                    <td className="p-2 tabular-nums">{formatNumber(v.rows)}</td>
-                    <td className="p-2">
+                    </TableCell>
+                    <TableCell>{v.changes}</TableCell>
+                    <TableCell className="tabular-nums">{formatNumber(v.rows)}</TableCell>
+                    <TableCell>
                       <DatasetStatusBadge status={v.validationStatus} />
-                    </td>
-                    <td className="p-2">{v.qualityScore}%</td>
-                    <td className="p-2">{v.createdBy}</td>
-                    <td className="p-2">{formatDate(v.createdAt)}</td>
-                    <td className="p-2">
+                    </TableCell>
+                    <TableCell>{v.qualityScore}%</TableCell>
+                    <TableCell>{v.createdBy}</TableCell>
+                    <TableCell>{formatDate(v.createdAt)}</TableCell>
+                    <TableCell>
                       <div className="flex flex-wrap gap-1">
                         <Button type="button" size="xs" variant="ghost">
                           View
@@ -352,27 +364,27 @@ export function DatasetDetailView({
                           </>
                         ) : null}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </TabsContent>
 
         <TabsContent value="split" className="mt-4 space-y-4">
           <div className={cn(panelClassName, "p-4")}>
-            <p className="text-[13px] text-[#5d5d5d]">
+            <p className="text-[13px] text-ink-soft">
               Total rows:{" "}
-              <strong className="font-semibold text-[#551d00]">
+              <strong className="font-semibold text-ink">
                 {formatNumber(dataset.validRows)}
               </strong>
             </p>
             {(["training", "validation", "testing", "evaluation"] as const).map((key) => (
               <div key={key} className="mt-4 space-y-2">
                 <div className="flex justify-between text-[13px]">
-                  <span className="font-medium capitalize text-[#551d00]">{key}</span>
-                  <span className="tabular-nums text-[#5d5d5d]">
+                  <span className="font-medium capitalize text-ink">{key}</span>
+                  <span className="tabular-nums text-ink-soft">
                     {split[key]}% · {formatNumber(rowCounts[key])} rows
                   </span>
                 </div>
@@ -384,22 +396,22 @@ export function DatasetDetailView({
                   onChange={(e) =>
                     setSplit((s) => ({ ...s, [key]: Number(e.target.value) }))
                   }
-                  className="h-1.5 w-full accent-[#ff5001]"
+                  className="h-1.5 w-full accent-primary"
                 />
                 <Progress value={split[key]} className="h-1" />
               </div>
             ))}
           </div>
           {splitError ? (
-            <p className="text-[13px] text-[#dc2626]">
+            <p className="text-[13px] text-danger">
               Total split exceeds 100%. Reduce percentages to save.
             </p>
           ) : splitRemaining > 0 ? (
-            <p className="text-[13px] text-[#5d5d5d]">
+            <p className="text-[13px] text-ink-soft">
               Remaining: {splitRemaining}% unallocated
             </p>
           ) : (
-            <p className="text-[13px] text-[#34c759]">Split totals 100%</p>
+            <p className="text-[13px] text-success-bright">Split totals 100%</p>
           )}
           <div className="flex gap-2">
             <Button
@@ -422,19 +434,19 @@ export function DatasetDetailView({
         </TabsContent>
 
         <TabsContent value="usage" className="mt-4">
-          <div className="relative space-y-4 border-l-2 border-[#ff5001]/20 pl-6">
+          <div className="relative space-y-4 border-l-2 border-primary/20 pl-6">
             {dataset.usage.length === 0 ? (
-              <p className="text-[14px] text-[#5d5d5d]">No usage recorded yet.</p>
+              <p className="text-[14px] text-ink-soft">No usage recorded yet.</p>
             ) : (
               dataset.usage.map((item) => (
                 <div key={item.id} className="relative">
-                  <span className="absolute -left-[31px] top-2 size-3 rounded-full border-2 border-[#ff5001] bg-white" />
+                  <span className="absolute -left-[31px] top-2 size-3 rounded-full border-2 border-primary bg-white" />
                   <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-[#ff5001]/80">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-primary/80">
                       {item.category}
                     </p>
-                    <p className="mt-1 font-semibold text-[#551d00]">{item.title}</p>
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#5d5d5d]">
+                    <p className="mt-1 font-semibold text-ink">{item.title}</p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-soft">
                       <span>Status: {item.status}</span>
                       <span>Version: {item.datasetVersion}</span>
                       <span>Since: {formatDate(item.usedSince)}</span>
@@ -454,14 +466,14 @@ export function DatasetDetailView({
                 key={log.id}
                 className="flex gap-4 border-b border-border pb-3 last:border-0"
               >
-                <time className="w-36 shrink-0 text-[12px] text-[#5d5d5d]">
+                <time className="w-36 shrink-0 text-[12px] text-ink-soft">
                   {formatDateTime(log.timestamp)}
                 </time>
                 <div>
-                  <p className="text-[13px] font-medium text-[#551d00]">
+                  <p className="text-[13px] font-medium text-ink">
                     {log.actor} — {log.activity}
                   </p>
-                  <p className="text-[13px] text-[#5d5d5d]">{log.description}</p>
+                  <p className="text-[13px] text-ink-soft">{log.description}</p>
                 </div>
               </div>
             ))}
@@ -477,10 +489,10 @@ function MetricGrid({ items }: { items: [string, string][] }) {
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {items.map(([label, value]) => (
         <div key={label} className={cn(panelClassName, "px-3 py-2.5")}>
-          <p className="text-[10px] font-medium tracking-wide text-[#a1a1aa] uppercase">
+          <p className="text-[10px] font-medium tracking-wide text-ink-faint uppercase">
             {label}
           </p>
-          <p className="mt-0.5 text-lg font-semibold tabular-nums text-[#ff5001]">{value}</p>
+          <p className="mt-0.5 text-lg font-semibold tabular-nums text-primary">{value}</p>
         </div>
       ))}
     </div>
@@ -490,7 +502,7 @@ function MetricGrid({ items }: { items: [string, string][] }) {
 function CardSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className={cn(panelClassName, "p-4")}>
-      <h3 className="mb-3 text-[14px] font-semibold text-[#ff5001]">{title}</h3>
+      <h3 className="mb-3 text-[14px] font-semibold text-primary">{title}</h3>
       {children}
     </div>
   );
@@ -501,8 +513,8 @@ function MetaGrid({ rows }: { rows: [string, string][] }) {
     <dl className="grid gap-2 sm:grid-cols-2">
       {rows.map(([k, v]) => (
         <div key={k} className="text-[13px]">
-          <dt className="text-[#5d5d5d]">{k}</dt>
-          <dd className="font-medium text-[#551d00]">{v}</dd>
+          <dt className="text-ink-soft">{k}</dt>
+          <dd className="font-medium text-ink">{v}</dd>
         </div>
       ))}
     </dl>
@@ -517,13 +529,13 @@ function ReadinessBadge({
   level: "Ready" | "Need Review" | "Not Configured";
 }) {
   const styles = {
-    Ready: "bg-[#ecfdf3] text-[#15803d]",
-    "Need Review": "bg-[#fef3c7] text-[#b45309]",
-    "Not Configured": "bg-[#f4f4f5] text-[#71717a]",
+    Ready: "bg-success-soft text-success",
+    "Need Review": "bg-warning-soft-2 text-warning",
+    "Not Configured": "bg-surface-2 text-ink-faint-strong",
   };
   return (
     <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-      <span className="text-[13px] text-[#551d00]">{label}</span>
+      <span className="text-[13px] text-ink">{label}</span>
       <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", styles[level])}>
         {level}
       </span>
@@ -537,69 +549,69 @@ function PreviewTable({
   rows: typeof INVOICE_PREVIEW_ROWS;
 }) {
   return (
-    <div className={tableWrapClassName}>
-      <table className="w-full text-left text-[13px]">
-        <thead className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium text-[#5d5d5d]">
-          <tr>
-            <th className="w-8 p-2" />
-            <th className="p-2">instruction</th>
-            <th className="p-2">input</th>
-            <th className="p-2">expected_output</th>
-            <th className="p-2">category</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+      <Table className="text-[13px]">
+        <TableHeader>
+          <TableRow className="bg-surface">
+            <TableHead className="w-8" />
+            <TableHead>instruction</TableHead>
+            <TableHead>input</TableHead>
+            <TableHead>expected_output</TableHead>
+            <TableHead>category</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row) => (
-            <tr
+            <TableRow
               key={row.id}
-              className={cn("border-t border-border", row.hasIssue && "bg-[#fef2f2]/40")}
+              className={cn(row.hasIssue && "bg-danger-soft/40")}
             >
-              <td className="p-2">
+              <TableCell>
                 {row.hasIssue ? (
-                  <span className="text-[#dc2626]" title="Has issue">
+                  <span className="text-danger" title="Has issue">
                     ⚠
                   </span>
                 ) : null}
-              </td>
-              <td className="max-w-[180px] truncate p-2">{row.instruction || "—"}</td>
-              <td className="max-w-[180px] truncate p-2">{row.input}</td>
-              <td className="p-2">{row.expected_output}</td>
-              <td className="p-2">{row.category}</td>
-            </tr>
+              </TableCell>
+              <TableCell className="max-w-[180px] truncate">{row.instruction || "—"}</TableCell>
+              <TableCell className="max-w-[180px] truncate">{row.input}</TableCell>
+              <TableCell>{row.expected_output}</TableCell>
+              <TableCell>{row.category}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
 
 function SchemaTable({ mapping }: { mapping: SchemaMappingRow[] }) {
   return (
-    <div className={tableWrapClassName}>
-      <table className="w-full text-left text-[13px]">
-        <thead className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium text-[#5d5d5d]">
-          <tr>
-            <th className="p-2">Dataset Column</th>
-            <th className="p-2">Standard Field</th>
-            <th className="p-2">Required</th>
-            <th className="p-2">Data Type</th>
-            <th className="p-2">Example</th>
-            <th className="p-2">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {mapping.map((row, idx) => (
-            <tr key={row.id} className="border-t border-border">
-              <td className="p-2">{row.datasetColumn}</td>
-              <td className="p-2">{row.standardField || "—"}</td>
-              <td className="p-2">{row.required ? "Yes" : "No"}</td>
-              <td className="p-2">{row.dataType}</td>
-              <td className="max-w-[140px] truncate p-2">{row.exampleValue}</td>
-              <td className="p-2">{row.mappingStatus}</td>
-            </tr>
+    <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+      <Table className="text-[13px]">
+        <TableHeader>
+          <TableRow className="bg-surface">
+            <TableHead>Dataset Column</TableHead>
+            <TableHead>Standard Field</TableHead>
+            <TableHead>Required</TableHead>
+            <TableHead>Data Type</TableHead>
+            <TableHead>Example</TableHead>
+            <TableHead>Status</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {mapping.map((row) => (
+            <TableRow key={row.id}>
+              <TableCell>{row.datasetColumn}</TableCell>
+              <TableCell>{row.standardField || "—"}</TableCell>
+              <TableCell>{row.required ? "Yes" : "No"}</TableCell>
+              <TableCell>{row.dataType}</TableCell>
+              <TableCell className="max-w-[140px] truncate">{row.exampleValue}</TableCell>
+              <TableCell>{row.mappingStatus}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -610,31 +622,31 @@ function IssuesTable({
   issues: Dataset["issues"];
 }) {
   return (
-    <div className={tableWrapClassName}>
-      <table className="w-full text-left text-[13px]">
-        <thead className="border-b border-[#e2e8f0] bg-[#fafafa] text-[12px] font-medium text-[#5d5d5d]">
-          <tr>
-            <th className="p-2">Row</th>
-            <th className="p-2">Issue Type</th>
-            <th className="p-2">Column</th>
-            <th className="p-2">Description</th>
-            <th className="p-2">Severity</th>
-            <th className="p-2">Action</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="overflow-hidden rounded-lg border border-hairline bg-white">
+      <Table className="text-[13px]">
+        <TableHeader>
+          <TableRow className="bg-surface">
+            <TableHead>Row</TableHead>
+            <TableHead>Issue Type</TableHead>
+            <TableHead>Column</TableHead>
+            <TableHead>Description</TableHead>
+            <TableHead>Severity</TableHead>
+            <TableHead>Action</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {issues.map((issue) => (
-            <tr key={issue.id} className="border-t border-border">
-              <td className="p-2">{issue.rowNumber}</td>
-              <td className="p-2">{issue.issueType}</td>
-              <td className="p-2">{issue.column}</td>
-              <td className="p-2">{issue.description}</td>
-              <td className="p-2">{issue.severity}</td>
-              <td className="p-2">{issue.action}</td>
-            </tr>
+            <TableRow key={issue.id}>
+              <TableCell>{issue.rowNumber}</TableCell>
+              <TableCell>{issue.issueType}</TableCell>
+              <TableCell>{issue.column}</TableCell>
+              <TableCell>{issue.description}</TableCell>
+              <TableCell>{issue.severity}</TableCell>
+              <TableCell>{issue.action}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -659,7 +671,7 @@ function HuggingFaceSourceTab({ source }: { source: HuggingFaceDatasetSource }) 
         href={source.repoUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 inline-flex items-center gap-1 text-[13px] text-[#ff5001] hover:underline"
+        className="mt-4 inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
       >
         Open on Hugging Face
         <ExternalLink className="size-3.5" />

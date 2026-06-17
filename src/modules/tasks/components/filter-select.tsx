@@ -1,7 +1,12 @@
-import { ChevronDown } from "lucide-react";
-
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { filterSelectClassName, taskUi } from "@/modules/tasks/constants/task-ui";
+import { taskUi } from "@/modules/tasks/constants/task-ui";
 
 type FilterSelectProps = {
   label: string;
@@ -12,6 +17,7 @@ type FilterSelectProps = {
   showLabel?: boolean;
 };
 
+/** Compact filter dropdown built on the shadcn Select primitive. */
 export function FilterSelect({
   label,
   value,
@@ -21,30 +27,33 @@ export function FilterSelect({
   showLabel = false,
 }: FilterSelectProps) {
   return (
-    <label className={cn("relative flex min-w-0 flex-col gap-1.5", className)}>
+    <label className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       {showLabel ? (
         <span className={cn(taskUi.label, "normal-case")}>{label}</span>
       ) : (
         <span className="sr-only">{label}</span>
       )}
-      <div className="relative">
-        <select
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={cn(filterSelectClassName, "w-full truncate pr-8")}
+      <Select
+        items={options}
+        value={value}
+        onValueChange={(next) => {
+          if (next != null) onChange(next);
+        }}
+      >
+        <SelectTrigger
           aria-label={label}
+          className="h-8 w-full text-[14px] font-medium text-ink"
         >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
           {options.map((opt) => (
-            <option key={opt.value} value={opt.value}>
+            <SelectItem key={opt.value} value={opt.value}>
               {opt.label}
-            </option>
+            </SelectItem>
           ))}
-        </select>
-        <ChevronDown
-          className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-[#ff5001]/70"
-          aria-hidden
-        />
-      </div>
+        </SelectContent>
+      </Select>
     </label>
   );
 }

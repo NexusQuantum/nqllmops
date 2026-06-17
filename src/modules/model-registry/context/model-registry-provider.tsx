@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 
 import {
   HUGGINGFACE_CATALOG,
@@ -96,9 +97,7 @@ type ModelRegistryContextValue = {
     format: string;
     owner: string;
   }) => string;
-  toasts: ToastMessage[];
   showToast: (toast: Omit<ToastMessage, "id">) => void;
-  dismissToast: (id: string) => void;
 };
 
 const ModelRegistryContext = createContext<ModelRegistryContextValue | null>(null);
@@ -251,18 +250,12 @@ export function ModelRegistryProvider({ children }: { children: ReactNode }) {
   const [importCurrentStep, setImportCurrentStep] = useState("");
   const [importError, setImportError] = useState<ImportErrorType | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
-
-  const showToast = useCallback((toast: Omit<ToastMessage, "id">) => {
-    const id = generateId("toast");
-    setToasts((prev) => [...prev, { ...toast, id }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
-  }, []);
-
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+  const showToast = useCallback((message: Omit<ToastMessage, "id">) => {
+    const options = message.description ? { description: message.description } : undefined;
+    if (message.variant === "success") toast.success(message.title, options);
+    else if (message.variant === "error") toast.error(message.title, options);
+    else if (message.variant === "warning") toast.warning(message.title, options);
+    else toast.info(message.title, options);
   }, []);
 
   const filteredModels = useMemo(() => filterModels(models, filters), [models, filters]);
@@ -682,9 +675,7 @@ export function ModelRegistryProvider({ children }: { children: ReactNode }) {
     stopDeployment,
     runEvaluation,
     registerLocalModel,
-    toasts,
     showToast,
-    dismissToast,
   };
 
   return (

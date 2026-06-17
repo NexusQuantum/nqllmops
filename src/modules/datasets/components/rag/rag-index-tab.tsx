@@ -4,10 +4,17 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MockBanner } from "@/components/ui/mock-banner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   RAG_INDEX_STATUS_STYLES,
   panelClassName,
-  selectClassName,
 } from "@/modules/datasets/constants/dataset-ui";
 import type { Dataset, RagIndexConfig, RagVectorStore } from "@/modules/datasets/types";
 import { RAG_VECTOR_STORES } from "@/modules/datasets/types";
@@ -35,9 +42,13 @@ export function RagIndexTab({ dataset, onSave, onReindex }: RagIndexTabProps) {
 
   return (
     <div className="space-y-4">
+      <MockBanner>
+        Embedding, chunking, dan vector store (Chroma/FAISS/Qdrant) belum ada di backend
+        Transformer Lab — pengaturan & status indeks di bawah masih contoh (mock).
+      </MockBanner>
       <div className={cn(panelClassName, "p-4")}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[14px] font-semibold text-[#ff5001]">Index Status</h3>
+          <h3 className="text-[14px] font-semibold text-primary">Index Status</h3>
           <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-medium", statusStyle.bg, statusStyle.text)}>
             {rag.indexStatus}
           </span>
@@ -50,61 +61,64 @@ export function RagIndexTab({ dataset, onSave, onReindex }: RagIndexTabProps) {
             ["Embedding Model", rag.indexConfig.embeddingModelName],
           ].map(([k, v]) => (
             <div key={k} className="text-[13px]">
-              <dt className="text-[#5d5d5d]">{k}</dt>
-              <dd className="font-medium text-[#551d00]">{v}</dd>
+              <dt className="text-ink-soft">{k}</dt>
+              <dd className="font-medium text-ink">{v}</dd>
             </div>
           ))}
         </dl>
       </div>
 
       <div className={cn(panelClassName, "space-y-4 p-4")}>
-        <h3 className="text-[14px] font-semibold text-[#ff5001]">Search index settings</h3>
-        <p className="text-[13px] text-[#5d5d5d]">
+        <h3 className="text-[14px] font-semibold text-primary">Search index settings</h3>
+        <p className="text-[13px] text-ink-soft">
           Control how documents are split and embedded so retrieval matches your content and use case.
         </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Embedding Model">
-            <select
+            <Select
+              items={EMBEDDING_MODELS.map((m) => ({ value: m.id, label: `${m.name} (${m.repo})` }))}
               value={config.embeddingModelId}
-              onChange={(e) => {
-                const model = EMBEDDING_MODELS.find((m) => m.id === e.target.value);
+              onValueChange={(next) => {
+                const model = EMBEDDING_MODELS.find((m) => m.id === next);
                 if (model) {
                   setConfig((c) =>
-                    c
-                      ? {
-                          ...c,
-                          embeddingModelId: model.id,
-                          embeddingModelName: model.name,
-                        }
-                      : c
+                    c ? { ...c, embeddingModelId: model.id, embeddingModelName: model.name } : c
                   );
                 }
               }}
-              className={selectClassName}
             >
-              {EMBEDDING_MODELS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.repo})
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {EMBEDDING_MODELS.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name} ({m.repo})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
 
           <Field label="Vector Store">
-            <select
+            <Select
               value={config.vectorStore}
-              onChange={(e) =>
-                setConfig((c) => (c ? { ...c, vectorStore: e.target.value as RagVectorStore } : c))
+              onValueChange={(next) =>
+                next && setConfig((c) => (c ? { ...c, vectorStore: next as RagVectorStore } : c))
               }
-              className={selectClassName}
             >
-              {RAG_VECTOR_STORES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {RAG_VECTOR_STORES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
 
           <Field label="Passage size (tokens)">
@@ -162,7 +176,7 @@ export function RagIndexTab({ dataset, onSave, onReindex }: RagIndexTabProps) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-[12px] font-medium text-[#5d5d5d]">{label}</span>
+      <span className="text-[12px] font-medium text-ink-soft">{label}</span>
       {children}
     </label>
   );

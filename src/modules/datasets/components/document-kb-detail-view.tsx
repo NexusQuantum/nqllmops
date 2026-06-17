@@ -49,7 +49,7 @@ export function DocumentKbDetailView({
 
   return (
     <article className="min-w-0 w-full space-y-4">
-      <header className="space-y-3 border-b border-[#e2e8f0] pb-4">
+      <header className="space-y-3 border-b border-hairline pb-4">
         <BreadcrumbNav
           items={[
             { label: "Documents", onClick: onBack },
@@ -70,7 +70,7 @@ export function DocumentKbDetailView({
               </span>
               <h1 className={datasetUi.detailTitle}>{dataset.name}</h1>
             </div>
-            <p className="mt-1 max-w-2xl text-[14px] text-[#5d5d5d]">{dataset.description}</p>
+            <p className="mt-1 max-w-2xl text-[14px] text-ink-soft">{dataset.description}</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" onClick={onUpload}>
@@ -106,7 +106,7 @@ export function DocumentKbDetailView({
       </header>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-lg border border-[#e2e8f0] bg-[#fafafa] p-1">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-lg border border-hairline bg-surface p-1">
           <TabsTrigger value="documents" className="text-[13px]">
             Documents
           </TabsTrigger>

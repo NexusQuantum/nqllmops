@@ -38,36 +38,36 @@ export const statusStyles: Record<
   ModelStatus,
   { bg: string; text: string; dot: string }
 > = {
-  Draft: { bg: "bg-[#f4f4f5]", text: "text-[#52525b]", dot: "bg-[#a1a1aa]" },
-  Available: { bg: "bg-[#ecfdf3]", text: "text-[#15803d]", dot: "bg-[#22c55e]" },
-  Testing: { bg: "bg-[#eff6ff]", text: "text-[#1d4ed8]", dot: "bg-[#3b82f6]" },
-  Production: { bg: "bg-[#fff7e6]", text: "text-[#b45309]", dot: "bg-[#f59e0b]" },
-  "Need Review": { bg: "bg-[#fef3c7]", text: "text-[#b45309]", dot: "bg-[#f59e0b]" },
-  "Need Access": { bg: "bg-[#fce7f3]", text: "text-[#be185d]", dot: "bg-[#ec4899]" },
-  Failed: { bg: "bg-[#fef2f2]", text: "text-[#dc2626]", dot: "bg-[#ef4444]" },
-  Archived: { bg: "bg-[#f4f4f5]", text: "text-[#71717a]", dot: "bg-[#a1a1aa]" },
+  Draft: { bg: "bg-surface-2", text: "text-ink-strong", dot: "bg-ink-faint" },
+  Available: { bg: "bg-success-soft", text: "text-success", dot: "bg-success-solid" },
+  Testing: { bg: "bg-info-soft", text: "text-info-strong", dot: "bg-info-solid" },
+  Production: { bg: "bg-warning-soft", text: "text-warning", dot: "bg-warning-solid" },
+  "Need Review": { bg: "bg-warning-soft-2", text: "text-warning", dot: "bg-warning-solid" },
+  "Need Access": { bg: "bg-pink-soft", text: "text-pink", dot: "bg-pink-solid" },
+  Failed: { bg: "bg-danger-soft", text: "text-danger", dot: "bg-danger-solid" },
+  Archived: { bg: "bg-surface-2", text: "text-ink-faint-strong", dot: "bg-ink-faint" },
 };
 
 export const accessStyles: Record<string, { bg: string; text: string }> = {
-  Public: { bg: "bg-[#ecfdf3]", text: "text-[#15803d]" },
-  Private: { bg: "bg-[#f5f3ff]", text: "text-[#7c3aed]" },
-  Gated: { bg: "bg-[#fef3c7]", text: "text-[#b45309]" },
+  Public: { bg: "bg-success-soft", text: "text-success" },
+  Private: { bg: "bg-purple-soft", text: "text-purple" },
+  Gated: { bg: "bg-warning-soft-2", text: "text-warning" },
 };
 
 export const compatibilityStyles: Record<CompatibilityStatus, { bg: string; text: string }> = {
-  "vLLM Compatible": { bg: "bg-[#ecfdf3]", text: "text-[#15803d]" },
-  "Transformers Compatible": { bg: "bg-[#eff6ff]", text: "text-[#1d4ed8]" },
-  "Need Review": { bg: "bg-[#fef3c7]", text: "text-[#b45309]" },
-  "Not Supported": { bg: "bg-[#fef2f2]", text: "text-[#dc2626]" },
+  "vLLM Compatible": { bg: "bg-success-soft", text: "text-success" },
+  "Transformers Compatible": { bg: "bg-info-soft", text: "text-info-strong" },
+  "Need Review": { bg: "bg-warning-soft-2", text: "text-warning" },
+  "Not Supported": { bg: "bg-danger-soft", text: "text-danger" },
 };
 
 export const providerStyles: Record<string, { bg: string; text: string }> = {
-  "Hugging Face": { bg: "bg-[#fff7e6]", text: "text-[#b45309]" },
-  Local: { bg: "bg-[#f5f3ff]", text: "text-[#7c3aed]" },
-  OpenAI: { bg: "bg-[#ecfdf3]", text: "text-[#15803d]" },
-  Anthropic: { bg: "bg-[#fce7f3]", text: "text-[#be185d]" },
-  Google: { bg: "bg-[#eff6ff]", text: "text-[#1d4ed8]" },
-  "Custom API": { bg: "bg-[#f4f4f5]", text: "text-[#52525b]" },
+  "Hugging Face": { bg: "bg-warning-soft", text: "text-warning" },
+  Local: { bg: "bg-purple-soft", text: "text-purple" },
+  OpenAI: { bg: "bg-success-soft", text: "text-success" },
+  Anthropic: { bg: "bg-pink-soft", text: "text-pink" },
+  Google: { bg: "bg-info-soft", text: "text-info-strong" },
+  "Custom API": { bg: "bg-surface-2", text: "text-ink-strong" },
 };
 
 function defaultFiles(modelId: string): ModelFile[] {
